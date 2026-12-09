@@ -1,0 +1,47 @@
+# ---------- 密钥 / 本地环境 ----------
+.env
+.env.*
+!.env.example
+!**/.env.example
+application-local.yml
+application-local.yaml
+
+# ---------- 上传材料（隐私，绝不入仓） ----------
+uploads/
+backend/uploads/
+frontend/uploads/
+
+# ---------- 后端构建产物 ----------
+backend/target/
+*.class
+*.jar
+*.war
+
+# ---------- 前端构建产物 ----------
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- 编辑器 / 系统 ----------
+.idea/
+.vscode/
+.workbuddy/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---------- 日志 / 本地数据 ----------
+*.log
+logs/
+*.sql.gz
+*.dump
+
+# ---------- 技能打包产物 ----------
+.codebuddy/skills/dist/
+
+# ---------- 课程输出 / 临时文件 ----------
+output/
+tmp-*

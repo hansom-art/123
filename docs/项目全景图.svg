@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 940" width="1560" height="940"
+     font-family="Microsoft YaHei, PingFang SC, Hiragino Sans GB, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b0b8c4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1560" height="940" fill="#ffffff"/>
+
+  <text x="40" y="42" font-size="24" font-weight="bold" fill="#1f2d3d">奖助学金评审流程管理系统 · 项目全景图</text>
+  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B 完成 · 12 张表 / 41 个接口 / 12 个页面 / 65 个账号</text>
+
+  <!-- 根节点 -->
+  <rect x="40" y="400" width="230" height="120" rx="12" fill="#1f2d3d"/>
+  <text x="155" y="440" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">奖助学金</text>
+  <text x="155" y="466" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">评审流程管理系统</text>
+  <text x="155" y="494" font-size="12" fill="#c0c4cc" text-anchor="middle">4 角色 · 10 表 · 35 接口</text>
+
+  <!-- 连线：根 → 四大域 -->
+  <path d="M270,440 C310,440 310,174 350,174" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M270,450 C310,450 310,364 350,364" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M270,470 C310,470 310,554 350,554" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M270,480 C310,480 310,744 350,744" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 域 ① 业务流程 -->
+  <rect x="350" y="96" width="330" height="156" rx="10" fill="#ecf5ff" stroke="#409eff" stroke-width="1.5"/>
+  <text x="370" y="126" font-size="17" font-weight="bold" fill="#2b6cb0">① 业务流程</text>
+  <text x="370" y="156" font-size="14" fill="#333333">学生提交申请 → 老师审核（建档录 A/B/C）</text>
+  <text x="370" y="182" font-size="14" fill="#333333">辅导员审核（通过 / 驳回）</text>
+  <text x="370" y="208" font-size="14" fill="#333333">管理员发起公示（5 个工作日）</text>
+  <text x="370" y="234" font-size="14" fill="#333333">异议处理 → 结束公示</text>
+
+  <!-- 域 ② 角色与页面 -->
+  <rect x="350" y="286" width="330" height="156" rx="10" fill="#f0f9eb" stroke="#67c23a" stroke-width="1.5"/>
+  <text x="370" y="316" font-size="17" font-weight="bold" fill="#3f7f2a">② 角色与页面（10 个）</text>
+  <text x="370" y="346" font-size="14" fill="#333333">学生：我的申请 / 公示公告</text>
+  <text x="370" y="372" font-size="14" fill="#333333">辅导员：申请查询 / 统计看板</text>
+  <text x="370" y="398" font-size="14" fill="#333333">辅导员：申请查询（通过 / 驳回）</text>
+  <text x="370" y="424" font-size="14" fill="#333333">管理员：项目 / 名额 / 公示 / 导出</text>
+
+  <!-- 域 ③ 数据与接口 -->
+  <rect x="350" y="476" width="330" height="156" rx="10" fill="#fdf6ec" stroke="#e6a23c" stroke-width="1.5"/>
+  <text x="370" y="506" font-size="17" font-weight="bold" fill="#a86b16">③ 数据与接口</text>
+  <text x="370" y="536" font-size="14" fill="#333333">12 张表 · 12 个领域对象</text>
+  <text x="370" y="562" font-size="14" fill="#333333">41 个接口：认证 2 / 项目 4 / 名额 3</text>
+  <text x="370" y="588" font-size="14" fill="#333333">申请 12 / 公示 3 / 异议 3</text>
+  <text x="370" y="614" font-size="14" fill="#333333">小组 3 / 建档 1 / 文件 1 / 组织 8 / 统计 1 / 日志 1 / 用户 2 · MySQL 8</text>
+
+  <!-- 域 ④ 规则与算法 -->
+  <rect x="350" y="666" width="330" height="156" rx="10" fill="#f4edfb" stroke="#8e6bbf" stroke-width="1.5"/>
+  <text x="370" y="696" font-size="17" font-weight="bold" fill="#6b4b96">④ 规则与算法</text>
+  <text x="370" y="726" font-size="14" fill="#333333">R3 名额占比取整 + 余数补 1</text>
+  <text x="370" y="752" font-size="14" fill="#333333">R5 去极值均值（&lt;3 人拦截）</text>
+  <text x="370" y="778" font-size="14" fill="#333333">R7 公示 5 个工作日 / R8 排名</text>
+  <text x="370" y="804" font-size="14" fill="#333333">R9 学号脱敏 + 全链路日志</text>
+
+  <!-- 域 → 详情连线 -->
+  <path d="M680,174 L716,171" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M680,364 L716,379" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M680,554 L716,589" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M680,744 L716,784" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- 详情 A：状态机 -->
+  <rect x="720" y="76" width="800" height="190" rx="10" fill="#ffffff" stroke="#409eff" stroke-width="1.5"/>
+  <text x="740" y="106" font-size="16" font-weight="bold" fill="#2b6cb0">申请状态机（7 条合法跃迁 + 异议改判）</text>
+  <text x="740" y="142" font-size="14" fill="#333333">建档：0 提交 → 2 待审核 → 4 通过（录 A/B/C）</text>
+  <text x="740" y="172" font-size="14" fill="#333333">奖学金：0 提交 → 2 待审核 → 4 通过（占用名额）</text>
+  <text x="740" y="202" font-size="14" fill="#333333">4 → 3 公示中　3 → 4 结束公示　2 → 5 驳回 → 0 重提</text>
+  <text x="740" y="232" font-size="14" fill="#333333">建档不占名额；公示结束写 poverty_cert；异议改判 3→5 回退名额</text>
+
+  <!-- 详情 B：页面 -->
+  <rect x="720" y="286" width="800" height="190" rx="10" fill="#ffffff" stroke="#67c23a" stroke-width="1.5"/>
+  <text x="740" y="316" font-size="16" font-weight="bold" fill="#3f7f2a">页面与角色（14 个 Vue 页面）</text>
+  <text x="740" y="352" font-size="14" fill="#333333">学生　/applications 我的申请　·　/publicity 公示公告</text>
+  <text x="740" y="382" font-size="14" fill="#333333">老师　/application-query 审核录入 A/B/C</text>
+  <text x="740" y="412" font-size="14" fill="#333333">辅导员　/application-query（审核）· /panels（成员/组长）· /stats（本系看板）</text>
+  <text x="740" y="442" font-size="14" fill="#333333">管理员　/projects /quotas /notices /application-query（导出）· /stats · /logs</text>
+
+  <!-- 详情 C：数据表 -->
+  <rect x="720" y="496" width="800" height="190" rx="10" fill="#ffffff" stroke="#e6a23c" stroke-width="1.5"/>
+  <text x="740" y="526" font-size="16" font-weight="bold" fill="#a86b16">10 张数据表</text>
+  <text x="740" y="562" font-size="14" fill="#333333">user 用户　·　department 系　·　class_info 班</text>
+  <text x="740" y="592" font-size="14" fill="#333333">project 项目　·　project_field 表单　·　quota 系名额</text>
+  <text x="740" y="622" font-size="14" fill="#333333">application 申请　·　review 打分　·　holiday 节假日　·　notice 公示</text>
+  <text x="740" y="652" font-size="14" fill="#333333">objection 异议　·　poverty_cert 认定　·　operation_log 日志</text>
+
+  <!-- 详情 D：技术栈与进度 -->
+  <rect x="720" y="706" width="800" height="160" rx="10" fill="#ffffff" stroke="#8e6bbf" stroke-width="1.5"/>
+  <text x="740" y="736" font-size="16" font-weight="bold" fill="#6b4b96">技术栈与进度</text>
+  <text x="740" y="772" font-size="14" fill="#333333">Spring Boot 3.2.5　MyBatis-Plus 3.5.5　MySQL 8　JWT 0.12.6　BCrypt</text>
+  <text x="740" y="802" font-size="14" fill="#333333">Vue 3　Vite 5　Element Plus　Pinia　Axios　EasyExcel 3.3.4</text>
+  <text x="740" y="832" font-size="14" fill="#333333">阶段 1–8 + 套餐 B 完成 · 待验收 · 答辩算法：名额 / 去极值 / 5 工作日 / 排名</text>
+
+  <!-- 图例 -->
+  <circle cx="46" cy="900" r="6" fill="#409eff"/>
+  <text x="60" y="905" font-size="13" fill="#606266">业务流程</text>
+  <circle cx="166" cy="900" r="6" fill="#67c23a"/>
+  <text x="180" y="905" font-size="13" fill="#606266">角色与页面</text>
+  <circle cx="306" cy="900" r="6" fill="#e6a23c"/>
+  <text x="320" y="905" font-size="13" fill="#606266">数据与接口</text>
+  <circle cx="446" cy="900" r="6" fill="#8e6bbf"/>
+  <text x="460" y="905" font-size="13" fill="#606266">规则与算法</text>
+  <text x="600" y="905" font-size="13" fill="#909399">深色为系统根节点；右侧白底为各域详情</text>
+</svg>

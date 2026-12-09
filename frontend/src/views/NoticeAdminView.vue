@@ -1,0 +1,346 @@
+<template>
+  <el-card shadow="never" class="page-card">
+    <div class="toolbar">
+      <span class="muted">公示期为 5 个工作日（跳过周末与节假日表），公示期间学生可提异议。</span>
+      <div class="spacer" />
+      <el-button @click="loadAll">刷新</el-button>
+      <el-button type="primary" @click="openCreate">发起公示</el-button>
+    </div>
+
+    <div class="section-title">公示批次</div>
+    <el-table :data="notices" v-loading="loadingNotice" border stripe empty-text="还没有公示批次">
+      <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="startDate" label="开始日期" width="120" />
+      <el-table-column prop="endDate" label="结束日期（5 个工作日）" width="180" />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 0 ? 'warning' : 'success'" effect="light">{{ row.statusText }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="total" label="公示人数" width="100" />
+      <el-table-column label="操作" width="190" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openDetail(row)">查看明细</el-button>
+          <el-button v-if="row.status === 0" link type="warning" @click="handleClose(row)">结束公示</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="section-title">异议处理</div>
+    <div class="toolbar">
+      <el-select v-model="objectionStatus" placeholder="全部状态" clearable class="filter" @change="loadObjections">
+        <el-option :value="0" label="待处理" />
+        <el-option :value="1" label="维持原判" />
+        <el-option :value="2" label="改判" />
+      </el-select>
+    </div>
+    <el-table :data="objections" v-loading="loadingObjection" border stripe empty-text="没有异议记录">
+      <el-table-column prop="realName" label="学生" width="100" />
+      <el-table-column prop="studentNo" label="学号" width="140" />
+      <el-table-column prop="className" label="班级" width="110" />
+      <el-table-column prop="projectName" label="评审项目" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="content" label="异议内容" min-width="200" show-overflow-tooltip />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="objectionType(row.status)" effect="light">{{ row.statusText }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="handleOpinion" label="处理意见" min-width="160" show-overflow-tooltip />
+      <el-table-column label="操作" width="100" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status === 0" link type="primary" @click="openHandle(row)">处理</el-button>
+          <span v-else class="muted">已处理</span>
+        </template>
+      </el-table-column>
+    </el-table>
+  </el-card>
+
+  <el-dialog v-model="createVisible" title="发起公示" width="520px" @closed="resetCreate">
+    <el-form label-width="110px">
+      <el-form-item label="评审项目" required>
+        <el-select v-model="createForm.projectId" placeholder="请选择项目" class="full">
+          <el-option v-for="item in projects" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="开始日期">
+        <el-date-picker
+          v-model="createForm.startDate"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="默认今天"
+          class="full"
+        />
+      </el-form-item>
+    </el-form>
+    <div class="hint">结束后日期自动按 5 个工作日计算；发起后项目内全部「已通过」申请转为「公示中」。</div>
+    <template #footer>
+      <el-button @click="createVisible = false">取消</el-button>
+      <el-button type="primary" :loading="creating" @click="handleCreate">确认发起</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="detailVisible" title="公示明细（脱敏）" width="720px">
+    <el-descriptions v-if="detail" :column="2" border>
+      <el-descriptions-item label="评审项目" :span="2">{{ detail.projectName }}</el-descriptions-item>
+      <el-descriptions-item label="开始日期">{{ detail.startDate }}</el-descriptions-item>
+      <el-descriptions-item label="结束日期">{{ detail.endDate }}</el-descriptions-item>
+      <el-descriptions-item label="状态">{{ detail.statusText }}</el-descriptions-item>
+      <el-descriptions-item label="公示人数">{{ detail.total }}</el-descriptions-item>
+    </el-descriptions>
+    <el-table :data="detail ? detail.items : []" border size="small" class="detail-table">
+      <el-table-column prop="realName" label="姓名" width="110" />
+      <el-table-column prop="studentNo" label="学号" width="110" />
+      <el-table-column prop="className" label="班级" width="120" />
+      <el-table-column prop="finalLevelText" label="认定等级" width="100" />
+      <el-table-column prop="statusText" label="申请状态" width="110" />
+    </el-table>
+    <template #footer>
+      <el-button @click="detailVisible = false">关闭</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="handleVisible" title="处理异议" width="520px" @closed="resetHandle">
+    <el-descriptions v-if="handleTarget.id" :column="1" border class="handle-info">
+      <el-descriptions-item label="学生">
+        {{ handleTarget.realName }}（{{ handleTarget.className }}）
+      </el-descriptions-item>
+      <el-descriptions-item label="异议内容">{{ handleTarget.content }}</el-descriptions-item>
+    </el-descriptions>
+    <el-form label-width="90px">
+      <el-form-item label="处理结果" required>
+        <el-radio-group v-model="handleForm.result">
+          <el-radio :value="1">维持原判</el-radio>
+          <el-radio :value="2">改判</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item label="处理意见" required>
+        <el-input
+          v-model="handleForm.opinion"
+          type="textarea"
+          :rows="3"
+          maxlength="500"
+          show-word-limit
+          placeholder="维持或改判的理由"
+        />
+      </el-form-item>
+    </el-form>
+    <div v-if="handleForm.result === 2" class="hint danger">
+      改判将把该申请置为「已驳回」并回退 1 个已用名额，学生可修改后重新提交。
+    </div>
+    <template #footer>
+      <el-button @click="handleVisible = false">取消</el-button>
+      <el-button type="primary" :loading="handling" @click="handleSubmit">确认处理</el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { listProjects } from '@/api/project'
+import { closeNotice, createNotice, listNotices } from '@/api/notice'
+import { handleObjection, listObjections } from '@/api/objection'
+
+const notices = ref([])
+const objections = ref([])
+const projects = ref([])
+const loadingNotice = ref(false)
+const loadingObjection = ref(false)
+const objectionStatus = ref(null)
+
+const createVisible = ref(false)
+const creating = ref(false)
+const createForm = reactive({ projectId: null, startDate: null })
+
+const detailVisible = ref(false)
+const detail = ref(null)
+
+const handleVisible = ref(false)
+const handling = ref(false)
+const handleTarget = reactive({ id: null, realName: '', className: '', content: '' })
+const handleForm = reactive({ result: 1, opinion: '' })
+
+onMounted(async () => {
+  try {
+    projects.value = await listProjects({})
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+  await loadAll()
+})
+
+async function loadAll() {
+  await Promise.all([loadNotices(), loadObjections()])
+}
+
+async function loadNotices() {
+  loadingNotice.value = true
+  try {
+    notices.value = await listNotices({})
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    loadingNotice.value = false
+  }
+}
+
+async function loadObjections() {
+  loadingObjection.value = true
+  try {
+    objections.value = await listObjections({ status: objectionStatus.value ?? undefined })
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    loadingObjection.value = false
+  }
+}
+
+function openCreate() {
+  createForm.projectId = null
+  createForm.startDate = null
+  createVisible.value = true
+}
+
+function resetCreate() {
+  createForm.projectId = null
+  createForm.startDate = null
+}
+
+async function handleCreate() {
+  if (!createForm.projectId) {
+    ElMessage.warning('请选择评审项目')
+    return
+  }
+  creating.value = true
+  try {
+    const data = await createNotice({
+      projectId: createForm.projectId,
+      startDate: createForm.startDate || undefined
+    })
+    ElMessage.success(`公示已发起，结束日期 ${data.endDate}`)
+    createVisible.value = false
+    await loadNotices()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    creating.value = false
+  }
+}
+
+function openDetail(row) {
+  detail.value = row
+  detailVisible.value = true
+}
+
+async function handleClose(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定结束「${row.projectName}」的公示吗？结束后公示中的申请将转为「已通过」。`,
+      '结束公示',
+      { type: 'warning' }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    const data = await closeNotice(row.id)
+    ElMessage.success(`公示已结束，${data.updated} 份申请转为已通过`)
+    await loadAll()
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+function openHandle(row) {
+  handleTarget.id = row.id
+  handleTarget.realName = row.realName
+  handleTarget.className = row.className
+  handleTarget.content = row.content
+  handleForm.result = 1
+  handleForm.opinion = ''
+  handleVisible.value = true
+}
+
+function resetHandle() {
+  handleTarget.id = null
+  handleForm.result = 1
+  handleForm.opinion = ''
+}
+
+async function handleSubmit() {
+  if (!handleForm.opinion.trim()) {
+    ElMessage.warning('处理意见不能为空')
+    return
+  }
+  handling.value = true
+  try {
+    await handleObjection(handleTarget.id, {
+      result: handleForm.result,
+      opinion: handleForm.opinion.trim()
+    })
+    ElMessage.success(handleForm.result === 2 ? '已改判并回退名额' : '已维持原判')
+    handleVisible.value = false
+    await loadAll()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    handling.value = false
+  }
+}
+
+function objectionType(status) {
+  return { 0: 'warning', 1: 'info', 2: 'danger' }[status] || 'info'
+}
+</script>
+
+<style scoped>
+.page-card {
+  min-height: calc(100vh - 88px);
+  border-radius: 10px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  margin: 16px 0 10px;
+}
+
+.filter {
+  width: 150px;
+}
+
+.muted {
+  font-size: 13px;
+  color: #909399;
+}
+
+.hint {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 4px;
+}
+
+.danger {
+  color: #f56c6c;
+}
+
+.full {
+  width: 100%;
+}
+
+.detail-table,
+.handle-info {
+  margin-top: 12px;
+}
+</style>

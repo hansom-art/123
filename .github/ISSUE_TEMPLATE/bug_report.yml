@@ -1,0 +1,58 @@
+name: Bug report
+description: 报告一个可复现的问题
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请先确认不是配置问题（数据库、JWT_SECRET、CORS）。
+        安全问题请走 SECURITY.md，不要公开细节。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 实际行为与期望行为
+      placeholder: 我在……页面点击……，期望……，实际……
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 登录账号 ...
+        2. 打开 ...
+        3. 点击 ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / commit
+      placeholder: v2.3 或 commit hash
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      placeholder: |
+        OS:
+        JDK:
+        Node:
+        MySQL:
+        浏览器:
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 请先删除 token、密码、真实姓名、学号、材料路径
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 已搜索现有 Issue
+          required: true
+        - label: 已移除敏感信息
+          required: true
