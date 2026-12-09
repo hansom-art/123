@@ -1,66 +1,95 @@
 # 交接说明（HANDOFF）
 
-> 给 **VSCode + CodeBuddy 插件** 续接本项目用。
-> 本文件是浓缩版结论；完整对话过程见 `docs/会话记录-完整版.md`（由原始会话日志导出，含每次工具调用）。
-> 整理时间：2026-11-16 · 最近更新：**2026-12-07（名额手工下达 + 需求基线 v2.3 + RePPIT/测试报告完成）**
-
----
+> 给 VSCode + CodeBuddy 续接本项目用。  
+> 最近更新：**2026-12-09**（GitHub 开源准备 + 启动脚本 + 测试/安全/文档收尾）
 
 ## 一、当前进度一句话
 
-**当前基线（2026-12-07）：阶段 1–8 + 套餐 B + 名单导入 + 删除评议 + 组织架构删除 + 机器预审 + 名额手工下达全部完成、待用户验收；41 个接口 / 12 张表 / 12 个页面 / 65 个账号（62 学生）；`init.sql` 已重建（含演示数据），库与代码一致。下一步是验收 + 答辩材料。**
+**当前基线（2026-12-09）：课程 Demo 功能闭环，待验收；41 个接口 / 12 张表 / 12 个页面 / 65 个账号（62 学生）；需求规格 v2.3；本地 Git 已初始化，远程仓库待配置。**
 
-以下按时间保留各阶段结论，供查历史用；**写代码前以本页顶部基线 + `CODEBUDDY.md` 为准**。
+## 二、当前成果
 
-### 2026-12-02 收尾交接（下次从这里开始）
+### 功能
 
-**本次会话完成：**
+- 3 角色：0 学生 / 2 辅导员 / 3 管理员；`role=1`、评议小组、评议打分已删除。
+- 5 状态：0 已提交 / 2 待审核 / 3 公示中 / 4 已通过 / 5 已驳回；6 条跃迁。
+- 申请、材料上传/鉴权下载、辅导员审核、建档 A/B/C、公示/异议、导出、统计看板、操作日志、学生名单导入。
+- 名额按系**手工下达**，各系合计必须等于项目总名额；无试算。
+- 奖学金机器规则预审（CR-2026-002），仅提示、不阻断；建档不预审。
+- 组织架构支持删除空班级/空系（CR-2026-003）。
 
-1. 学生名单 Excel 导入（组织架构页；账号=学号、密码 123456、已存在跳过、逐行部分成功）。
-2. 统计看板 + 操作日志页 + Swagger（套餐 B）。
-3. 公示学号脱敏改为 `******2102`；材料下载修复扩展名/MIME（docx 不再存成 txt）。
-4. 删除评议小组/打分模块：`review` 表 DROP、7 个接口下线、2 个页面删除、状态 1 取消、`role=1` 删除；新增 `project.project_type` 与 `application.final_level`，建档改老师录入 A/B/C。
-5. 真实库已迁移：12 表 / 65 账号 / 62 学生 / 31 申请；`status=1` 为 0。
-6. 需求基线 v2.3：`docs/需求规格说明书-v2.docx`、`docs/需求变更说明-CR-2026-001-004.docx`（另有同名 `.md` 源文件）。
-7. 组织架构删除（2026-12-07）：空班级/空系物理删除；接口 39→41；系删除额外校验名额与辅导员。
-8. 可行性研究报告 v2（2026-12-07）：`docs/可行性研究报告-v2.docx`，9 节 / 9 表，3 角色 / 5 状态 / 12 表 / 41 接口口径。
-9. 机器规则预审（2026-12-07）：`AutoReviewService`，奖学金提交自动预审 + 手动重跑；`application` 加 3 字段；接口 42。
-10. 名额手工下达（2026-12-07）：删除按人数计算与试算；按系手填，合计必须等于总名额；接口 42→41。
-11. RePPIT 四件与测试报告 v2 已重写/补齐。
-12. 代理规约（2026-12-07）：根目录 `AGENTS.md` + `backend/AGENTS.md` + `frontend/AGENTS.md` + `docs/AGENTS.md`。
-13. 工程评审规范（2026-12-07）：`review/README.md` + 通用规范 + 6 份清单 + 评审模板 + 基线自评记录。
-14. 代理规则（2026-12-07）：`.codebuddy/rules/` 5 份（项目/后端/前端/文档/评审）。
-15. 安全扫描（2026-12-07）：`security/安全扫描报告.md` + `scan.py` + 原始结果；SAST/SCA/密钥/提示词注入四项。
-16. 测试代码（2026-12-07）：`backend/src/test` 8 个测试类 / 68 个用例；JaCoCo 指令覆盖率 51.3%、分支 41.2%，报告见 `docs/测试覆盖率报告.md`。
-17. 技能实验文档（2026-12-09）：`docs/实验-使用与创建技能skill.docx` 已填入 SKILL.md、目录结构、references 摘要与 2 张操作截图（`docs/实验截图/`）。
-18. GitHub 开源准备（2026-12-09）：真实 `uploads/` 移到仓库外私有目录；`.gitignore` 重写；DB/JWT/CORS/前端 API 改环境变量；新增 `backend/.env.example`、`frontend/.env.example`。
-19. Git 仓库（2026-12-09）：本机已装 Git 2.56.1；已初始化 `main`、暂存 250 个文件并创建初始提交；远程仓库待用户创建后添加，提交作者暂为占位身份。
-20. 启动脚本（2026-12-09）：`scripts/start-backend.ps1`、`start-frontend.ps1`、`start-dev.ps1`；首次读取/生成 `backend/.env.local`，之后一键启动。
+### 文档
 
-**下次直接按这个顺序：**
+- 需求规格 v2.3：`docs/需求规格说明书-v2.docx`
+- 变更说明 CR-2026-001-004：`docs/需求变更说明-CR-2026-001-004.docx`
+- 可行性报告 v2：`docs/可行性研究报告-v2.docx`
+- 测试报告 v2.5：`docs/测试报告-v2.md/.docx`
+- RePPIT 四件：`research.md` / `proposal.md` / `plan.md` / `test.md`
+- 技能实验：`docs/实验-使用与创建技能skill.docx`（含 2 张操作截图）
+- 开源：`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`CHANGELOG.md`、`ROADMAP.md`、`.github/`
 
-1. 按课程评分标准继续补：`.codebuddy/rules/`、`security/` 安全扫描报告、测试代码。
-2. 用户按 `README.md` 第十节做页面验收（重点：名额手工下达、机器预审、建档 A/B/C）。
-3. 答辩材料：PPT + 演示脚本。
-4. 可选：按答辩反馈修正文案；旧 `docs/需求规格说明书.docx` 保留为 v1 历史，不要覆盖。
+### 测试
 
-**启动命令：**
+- 8 个测试类 / 68 个用例，全部通过。
+- JaCoCo：指令覆盖率 **51.3%**，分支 **41.2%**。
+- 报告：`docs/测试覆盖率报告.md`；HTML 在 `backend/target/site/jacoco/`（构建产物，不入仓）。
+
+### 安全与配置
+
+- `security/安全扫描报告.md`：SAST / SCA / 密钥 / 提示词注入。
+- DB 密码、JWT 密钥、CORS、前端 API 已环境变量化；`.env.local` 已 gitignore。
+- 真实上传材料已移到仓库外私有目录；`uploads/` 不入仓。
+- 剩余风险：导入学生默认密码 `123456`；前端 dev 依赖 5 条公告；生产需 Vite 升级评估。
+
+### Git / 开源
+
+- 本机已安装 Git 2.56.1。
+- 本地 `main` 已初始化，含初始开源基线、启动脚本、文档提交；工作区干净。
+- **远程仓库尚未配置**；提交作者目前是占位身份 `Scholarship Review System <noreply@localhost>`，推送前需改。
+- `.gitignore` 为 UTF-8，已忽略 `uploads/`、`.env`、`target/`、`node_modules/`、`dist/` 等。
+
+### 当前机器状态
+
+- 8080 后端：**未运行**；8081 临时验证端口：空闲。
+- MySQL 真实库 `scholarship` 保留：12 表 / 65 账号 / 62 学生 / 31 条种子申请 + 用户手工数据 / 8 条名额。
+- 前端 `dist` 可构建；没有未提交文件。
+
+## 三、下次直接按这个顺序
+
+1. **GitHub 发布**：设置 Git 身份 → amend 初始提交 → 创建空仓库 → `git remote add origin` → `git push -u origin main` → 确认 CI。
+2. **可部署版本**：Docker Compose（MySQL + 后端 + 前端）+ Flyway/Liquibase + 健康检查 + 备份恢复。
+3. **真实试点 P0**：改密/忘记密码/首次登录强制改密、SSO、通知、文件存储 S3/MinIO、HTTPS、日志监控。
+4. **答辩材料**：PPT + 演示脚本；可选把分支覆盖率补到 50%+。
+
+详见 `ROADMAP.md`。
+
+## 四、启动方式
 
 ```powershell
-# 根目录执行；会 DROP 重建 12 张表（当前库已有数据，非必要不要重跑）
-& 'E:\SQL\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p123456 --default-character-set=utf8mb4 `
-  -e "source C:/Users/ASUS-pc/WorkBuddy/project-1/backend/src/main/resources/db/init.sql"
-
-cd backend
-.\mvnw.cmd spring-boot:run
-
-cd ..\frontend
-npm run dev
+cd C:\Users\ASUS-pc\WorkBuddy\project-1
+.\scripts\start-dev.ps1
 ```
 
-**当前机器状态：** 8080 后端运行中；真实库 `scholarship` 已是 12 表 / 65 账号 / 62 学生；前端 `dist` 已构建；无 git 仓库。
+- 首次会提示 MySQL 密码，并生成固定的 `JWT_SECRET` 保存到 `backend/.env.local`；
+- 之后一键启动，不再重复输入；
+- 脚本被策略拦截时：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1`。
 
-**下次不要做：** 不要再改回评议模块、不要直接改需求基线、不要重跑 init.sql 覆盖真实库。
+完整手动命令见 `README.md` 第四节。
+
+## 五、当前不要做
+
+- 不要恢复评议小组、打分、状态 1、`review` 表、`role=1`；
+- 不要重跑 `init.sql` 覆盖真实库；
+- 不要提交 `.env`、`uploads/`、真实材料、数据库密码、JWT 密钥；
+- 不要把课程 Demo 说成“生产可用”；
+- 不要直接改 `.docx`，先改 `.md` 再生成。
+
+---
+
+## 历史记录（2026-11 至 2026-12，部分口径已过时）
+
+> 以下保留开发过程，便于追溯；当前事实以本页顶部、`AGENTS.md`、需求规格 v2.3 为准。  
+> 其中“评议小组 / 试算 / 按班名额 / 6 状态”等旧口径已被 CR-2026-001/004 覆盖，不要照做。
 
 **阶段 1 已完成；阶段 2 已交付、待用户验收；阶段 3 评议打分最小闭环已交付、待用户验收（2026-11-18）。** 阶段 2 内容：`user` 表补字段并改正 4 角色枚举（6 个测试账号）、新增 `project` / `quota` / `application` / `holiday` 四张表、11 个接口（项目 3 + 名额 2 + 申请 6）、前端 5 个页面（布局 / 项目 / 名额 / 我的申请 / 申请查询）。后端编译通过，并用真实 MySQL 8.0.25 + 启动后的 jar 跑过 20 项冒烟（见第六节）。
 

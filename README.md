@@ -990,6 +990,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 - **Security**：[SECURITY.md](SECURITY.md)
 - **Code of Conduct**：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - **Changelog**：[CHANGELOG.md](CHANGELOG.md)
+- **Roadmap**：[ROADMAP.md](ROADMAP.md)
 - **CI**：`.github/workflows/ci.yml`（后端测试、前端构建、文档审计、安全扫描）
 - **配置**：`backend/.env.example`、`frontend/.env.example`；数据库密码/JWT 不写入仓库
 - **状态**：课程 Demo；真实上线前需补 SSO、改密/重置、Flyway、通知、备份与监控
