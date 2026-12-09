@@ -144,6 +144,12 @@ cd C:\Users\ASUS-pc\WorkBuddy\project-1
 .\scripts\start-dev.ps1
 ```
 
+如果提示“禁止运行脚本”，用：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
+```
+
 会打开两个 PowerShell 窗口：
 
 - 后端：首次提示输入 MySQL 密码，自动生成并保存固定的 `JWT_SECRET` 到 `backend/.env.local`，之后不再重复输入；
