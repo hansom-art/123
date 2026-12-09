@@ -137,6 +137,20 @@
 
 ## 四、快速启动
 
+### 0. 一键启动（推荐）
+
+```powershell
+cd C:\Users\ASUS-pc\WorkBuddy\project-1
+.\scripts\start-dev.ps1
+```
+
+会打开两个 PowerShell 窗口：
+
+- 后端：首次提示输入 MySQL 密码，自动生成并保存固定的 `JWT_SECRET` 到 `backend/.env.local`，之后不再重复输入；
+- 前端：首次自动复制 `.env.example` → `.env.development`，缺少 `node_modules` 时自动 `npm install`。
+
+手动启动见下面 1–3 节。
+
 ### 1. 初始化数据库
 
 确认 MySQL 8 已启动。数据库密码不再写进 `application.yml`，先按 `backend/.env.example` 准备环境变量：

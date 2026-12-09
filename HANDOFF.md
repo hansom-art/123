@@ -34,7 +34,8 @@
 16. 测试代码（2026-12-07）：`backend/src/test` 8 个测试类 / 68 个用例；JaCoCo 指令覆盖率 51.3%、分支 41.2%，报告见 `docs/测试覆盖率报告.md`。
 17. 技能实验文档（2026-12-09）：`docs/实验-使用与创建技能skill.docx` 已填入 SKILL.md、目录结构、references 摘要与 2 张操作截图（`docs/实验截图/`）。
 18. GitHub 开源准备（2026-12-09）：真实 `uploads/` 移到仓库外私有目录；`.gitignore` 重写；DB/JWT/CORS/前端 API 改环境变量；新增 `backend/.env.example`、`frontend/.env.example`。
-19. Git 仓库（2026-12-09）：本机已装 Git 2.56.1；已初始化 `main`、暂存 250 个文件并创建初始提交 `aff80cc`；远程仓库待用户创建后添加，提交作者暂为占位身份。
+19. Git 仓库（2026-12-09）：本机已装 Git 2.56.1；已初始化 `main`、暂存 250 个文件并创建初始提交；远程仓库待用户创建后添加，提交作者暂为占位身份。
+20. 启动脚本（2026-12-09）：`scripts/start-backend.ps1`、`start-frontend.ps1`、`start-dev.ps1`；首次读取/生成 `backend/.env.local`，之后一键启动。
 
 **下次直接按这个顺序：**
 

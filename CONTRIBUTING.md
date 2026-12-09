@@ -12,6 +12,14 @@
 
 ## 本地启动
 
+### 0. 一键启动（推荐）
+
+```powershell
+.\scripts\start-dev.ps1
+```
+
+首次会提示 MySQL 密码，并自动生成固定 `JWT_SECRET` 保存到 `backend/.env.local`（已 gitignore）。
+
 ### 1. 数据库
 
 ```powershell

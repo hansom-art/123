@@ -36,6 +36,7 @@
 - **代理规则**：`.codebuddy/rules/` 已建（项目/后端/前端/文档/评审 5 份）。
 - **安全扫描**：`security/安全扫描报告.md` 已建（SAST/SCA/密钥/提示词注入 + 原始结果）。
 - **开源准备**：真实 uploads 已移出仓库；`.gitignore` 已重写；DB/JWT/CORS/前端 API 已环境变量化；Git 仓库已初始化，远程待配置。
+- **启动脚本**：`scripts/start-dev.ps1` 一键开后端/前端；首次自动生成 `backend/.env.local` 并提示 MySQL 密码。
 - **测试代码**：`backend/src/test` 8 个测试类 / 68 个用例；JaCoCo 指令覆盖率 51.3%。
 - 阶段清单：
   1. 登录 + `/me`
