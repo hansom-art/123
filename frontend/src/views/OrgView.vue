@@ -9,7 +9,7 @@
     />
 
     <el-row :gutter="16">
-      <el-col :span="10">
+      <el-col :xs="24" :md="10">
         <div class="section-head">
           <span class="section-title">系</span>
           <el-button type="primary" size="small" @click="openDeptDialog()">新增系</el-button>
@@ -33,7 +33,7 @@
         </el-table>
       </el-col>
 
-      <el-col :span="14">
+      <el-col :xs="24" :md="14">
         <div class="section-head">
           <span class="section-title">
             班级<span v-if="activeDept" class="muted"> · {{ activeDept.name }}</span>
@@ -874,5 +874,12 @@ async function handleImport() {
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .head-actions,
+  .head-actions .filter {
+    width: 100%;
+  }
 }
 </style>

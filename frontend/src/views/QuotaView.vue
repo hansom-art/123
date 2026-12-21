@@ -199,6 +199,7 @@ async function handleSave() {
 
 .project-select {
   width: 320px;
+  max-width: 100%;
 }
 
 .muted {

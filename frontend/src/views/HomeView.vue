@@ -476,6 +476,10 @@ async function loadRecentNotices() {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .welcome-row {
+    flex-direction: column;
+  }
+
   .notice-item {
     flex-wrap: wrap;
   }

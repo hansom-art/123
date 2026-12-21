@@ -167,3 +167,95 @@ body {
   align-items: center;
   gap: 10px;
 }
+
+.el-dialog {
+  max-width: 92vw;
+}
+
+.el-message-box {
+  max-width: 92vw;
+}
+
+.el-drawer__body {
+  padding: 0;
+}
+
+/*
+ * 响应式断点约定：
+ *   >= 1280 桌面：侧栏 232px 展开（用户手动折叠除外）
+ *   768–1279   ：侧栏默认折叠为 64px 图标栏（用户手动设置过 sidebarCollapsed 则以其为准）
+ *   < 768      ：侧栏隐藏，改由顶栏汉堡按钮打开 260px 左侧抽屉
+ */
+@media (max-width: 1023px) {
+  .filter-bar > .el-select,
+  .filter-bar > .el-input,
+  .filter-bar > .el-input-number,
+  .filter-bar > .el-date-editor,
+  .toolbar > .el-select,
+  .toolbar > .el-input,
+  .toolbar > .el-input-number,
+  .toolbar > .el-date-editor {
+    width: 48% !important;
+    min-width: 0;
+  }
+
+  .filter-bar > .filter,
+  .filter-bar > .filter-wide,
+  .filter-bar > .filter-input,
+  .filter-bar > .project-select,
+  .toolbar > .filter,
+  .toolbar > .filter-wide,
+  .toolbar > .filter-input,
+  .toolbar > .project-select,
+  .toolbar > .w150,
+  .toolbar > .w120,
+  .toolbar > .w260 {
+    width: 48% !important;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-bar > .el-select,
+  .filter-bar > .el-input,
+  .filter-bar > .el-input-number,
+  .filter-bar > .el-date-editor,
+  .toolbar > .el-select,
+  .toolbar > .el-input,
+  .toolbar > .el-input-number,
+  .toolbar > .el-date-editor,
+  .filter-bar > .filter,
+  .filter-bar > .filter-wide,
+  .filter-bar > .filter-input,
+  .filter-bar > .project-select,
+  .toolbar > .filter,
+  .toolbar > .filter-wide,
+  .toolbar > .filter-input,
+  .toolbar > .project-select,
+  .toolbar > .w150,
+  .toolbar > .w120,
+  .toolbar > .w260 {
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .el-dialog .el-form-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .el-dialog .el-form-item__label {
+    width: auto !important;
+    justify-content: flex-start;
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+
+  .el-dialog .el-form-item__content {
+    margin-left: 0 !important;
+  }
+
+  .el-dialog__body {
+    overflow-x: auto;
+  }
+}

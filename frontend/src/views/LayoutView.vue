@@ -16,29 +16,12 @@
         </div>
       </div>
 
-      <nav class="nav" aria-label="主导航">
-        <div v-for="group in menuGroups" :key="group.title" class="menu-group">
-          <div v-if="!collapsed" class="group-title">{{ group.title }}</div>
-          <el-tooltip
-            v-for="item in group.items"
-            :key="item.path"
-            :content="item.label"
-            placement="right"
-            :disabled="!collapsed"
-          >
-            <button
-              type="button"
-              class="menu-item"
-              :class="{ active: activeMenu === item.path }"
-              :aria-label="item.label"
-              @click="go(item.path)"
-            >
-              <MenuIcon :name="item.icon" />
-              <span v-if="!collapsed" class="menu-label">{{ item.label }}</span>
-            </button>
-          </el-tooltip>
-        </div>
-      </nav>
+      <SideMenu
+        :groups="menuGroups"
+        :active="activeMenu"
+        :collapsed="collapsed"
+        @select="go"
+      />
 
       <div class="sidebar-footer">
         <button
@@ -56,10 +39,20 @@
 
     <div class="content">
       <header class="topbar">
-        <div class="breadcrumb">
-          <span class="crumb-home">首页</span>
-          <span class="crumb-sep">/</span>
-          <span class="crumb-current">{{ route.meta.title || '工作台' }}</span>
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="menu-btn"
+            aria-label="打开导航菜单"
+            @click="drawerOpen = true"
+          >
+            <MenuIcon name="menu" :size="22" />
+          </button>
+          <div class="breadcrumb">
+            <span class="crumb-home">首页</span>
+            <span class="crumb-sep">/</span>
+            <span class="crumb-current">{{ route.meta.title || '工作台' }}</span>
+          </div>
         </div>
 
         <el-dropdown trigger="click" @command="handleUserCommand">
@@ -89,6 +82,36 @@
         <router-view v-if="!forced" />
       </main>
     </div>
+
+    <el-drawer
+      v-model="drawerOpen"
+      direction="ltr"
+      size="260px"
+      :with-header="false"
+      class="mobile-drawer"
+    >
+      <div class="drawer-inner">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3 2.5 8 12 13l9.5-5L12 3z" fill="currentColor" opacity="0.18" />
+              <path d="M12 3 2.5 8 12 13l9.5-5L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+              <path d="M6.5 10.5V15c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <div class="brand-title">奖助评审</div>
+            <div class="brand-sub">Scholarship Review</div>
+          </div>
+        </div>
+        <SideMenu
+          :groups="menuGroups"
+          :active="activeMenu"
+          :collapsed="false"
+          @select="handleDrawerSelect"
+        />
+      </div>
+    </el-drawer>
 
     <el-dialog
       v-model="pwdVisible"
@@ -148,12 +171,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { changePasswordApi } from '@/api/auth'
 import MenuIcon from '@/components/MenuIcon.vue'
+import SideMenu from '@/components/SideMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -168,14 +192,39 @@ const avatarText = computed(() => {
 })
 
 const COLLAPSE_KEY = 'sidebarCollapsed'
-const collapsed = ref(localStorage.getItem(COLLAPSE_KEY) === '1')
-watch(collapsed, (value) => {
-  localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0')
-})
+const storedCollapse = localStorage.getItem(COLLAPSE_KEY)
+// null 表示用户没有手动设置过，按断点自动折叠：768–1279 默认折叠，>=1280 默认展开
+const manualCollapse = ref(storedCollapse === null ? null : storedCollapse === '1')
+const isMobile = ref(window.innerWidth < 768)
+const collapsed = ref(
+  manualCollapse.value !== null ? manualCollapse.value : window.innerWidth < 1280
+)
+const drawerOpen = ref(false)
 
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
+  manualCollapse.value = collapsed.value
+  localStorage.setItem(COLLAPSE_KEY, collapsed.value ? '1' : '0')
 }
+
+function handleDrawerSelect(path) {
+  drawerOpen.value = false
+  go(path)
+}
+
+function handleResize() {
+  isMobile.value = window.innerWidth < 768
+  if (manualCollapse.value === null) {
+    collapsed.value = window.innerWidth < 1280
+  }
+  if (!isMobile.value && drawerOpen.value) {
+    drawerOpen.value = false
+  }
+}
+
+watch(() => route.path, () => {
+  drawerOpen.value = false
+})
 
 const MENUS = {
   0: [
@@ -295,6 +344,7 @@ const pwdRules = {
 }
 
 onMounted(async () => {
+  window.addEventListener('resize', handleResize)
   try {
     // 校验 token 并补齐班级等信息；401 由 axios 拦截器统一跳登录页
     await userStore.fetchCurrentUser()
@@ -304,6 +354,10 @@ onMounted(async () => {
   } catch (e) {
     // 拦截器已处理提示
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
 })
 
 function openPasswordDialog() {
@@ -418,76 +472,6 @@ function handleLogout() {
   white-space: nowrap;
 }
 
-.nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px 8px;
-}
-
-.menu-group + .menu-group {
-  margin-top: 14px;
-}
-
-.group-title {
-  padding: 4px 10px 6px;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  color: var(--app-text-3);
-  white-space: nowrap;
-}
-
-.menu-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 40px;
-  padding: 0 10px;
-  margin: 2px 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--app-text-2);
-  font-size: 14px;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.menu-item:hover {
-  background: var(--app-bg);
-  color: var(--app-text);
-}
-
-.menu-item.active {
-  background: var(--app-primary-weak);
-  color: var(--app-primary);
-  font-weight: 600;
-}
-
-.menu-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--app-primary);
-}
-
-.sidebar.collapsed .menu-item {
-  justify-content: center;
-  padding: 0;
-}
-
-.menu-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .sidebar-footer {
   padding: 8px;
   border-top: 1px solid var(--app-border-light);
@@ -529,6 +513,37 @@ function handleLogout() {
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border-light);
   flex-shrink: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.menu-btn:hover {
+  background: var(--app-bg);
+}
+
+.drawer-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .breadcrumb {
@@ -611,5 +626,37 @@ function handleLogout() {
   margin-top: -4px;
   font-size: 12px;
   color: var(--app-text-3);
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+  }
+
+  .topbar {
+    height: 56px;
+    padding: 0 12px;
+  }
+
+  .main {
+    padding: 12px;
+  }
+
+  .crumb-home,
+  .crumb-sep {
+    display: none;
+  }
+
+  .user-trigger .el-tag {
+    display: none;
+  }
+
+  .user-name {
+    max-width: 84px;
+  }
 }
 </style>
