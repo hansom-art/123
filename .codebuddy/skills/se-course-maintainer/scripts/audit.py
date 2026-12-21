@@ -17,10 +17,10 @@ from datetime import datetime
 from pathlib import Path
 
 BASELINE = {
-    "interfaces": 45,
+    "interfaces": 49,
     "controllers": 12,
     "tables": 12,
-    "pages": 12,
+    "pages": 13,
     "accounts": 65,
     "students": 62,
     "applications": 31,
@@ -203,7 +203,7 @@ def scan_docs(root: Path, actual):
 def deliverable_status(root: Path):
     required = [
         ("docs/需求规格说明书-v2.docx", "需求规格 v2"),
-        ("docs/需求变更说明-CR-2026-001-009.docx", "变更说明 CR-001-005"),
+        ("docs/需求变更说明-CR-2026-001-009.docx", "变更说明 CR-001-009"),
         ("docs/可行性研究报告-v2.docx", "可行性研究报告 v2"),
         ("docs/测试报告-v2.md", "测试报告 v2"),
         ("research.md", "RePPIT Research"),
