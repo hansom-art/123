@@ -4,17 +4,33 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.context.AnalysisContext;
 import com.alibaba.excel.event.AnalysisEventListener;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.scholarship.common.BizException;
+import com.example.scholarship.common.PageResult;
 import com.example.scholarship.common.Roles;
 import com.example.scholarship.common.UserContext;
+import com.example.scholarship.dto.BatchResetPasswordRequest;
+import com.example.scholarship.dto.BatchResetResultVO;
+import com.example.scholarship.dto.BatchStatusRequest;
+import com.example.scholarship.dto.BatchStatusResultVO;
 import com.example.scholarship.dto.ImportResultVO;
+import com.example.scholarship.dto.ResetPasswordRequest;
 import com.example.scholarship.dto.StudentImportRow;
+import com.example.scholarship.dto.UserClassRequest;
+import com.example.scholarship.dto.UserStatusRequest;
+import com.example.scholarship.dto.UserVO;
 import com.example.scholarship.entity.ClassInfo;
+import com.example.scholarship.entity.Department;
 import com.example.scholarship.entity.User;
+import com.example.scholarship.mapper.ApplicationMapper;
 import com.example.scholarship.mapper.ClassInfoMapper;
+import com.example.scholarship.mapper.DepartmentMapper;
+import com.example.scholarship.mapper.ObjectionMapper;
+import com.example.scholarship.mapper.PovertyCertMapper;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.UserService;
+import com.example.scholarship.util.PasswordPolicy;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +38,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -54,16 +71,26 @@ public class UserServiceImpl implements UserService {
 
     private final UserMapper userMapper;
     private final ClassInfoMapper classInfoMapper;
+    private final ApplicationMapper applicationMapper;
+    private final ObjectionMapper objectionMapper;
+    private final PovertyCertMapper povertyCertMapper;
+    private final DepartmentMapper departmentMapper;
     private final BCryptPasswordEncoder passwordEncoder;
     private final OperationLogService operationLogService;
     private final TransactionTemplate transactionTemplate;
 
     public UserServiceImpl(UserMapper userMapper, ClassInfoMapper classInfoMapper,
+                           ApplicationMapper applicationMapper, ObjectionMapper objectionMapper,
+                           PovertyCertMapper povertyCertMapper, DepartmentMapper departmentMapper,
                            BCryptPasswordEncoder passwordEncoder,
                            OperationLogService operationLogService,
                            PlatformTransactionManager transactionManager) {
         this.userMapper = userMapper;
         this.classInfoMapper = classInfoMapper;
+        this.applicationMapper = applicationMapper;
+        this.objectionMapper = objectionMapper;
+        this.povertyCertMapper = povertyCertMapper;
+        this.departmentMapper = departmentMapper;
         this.passwordEncoder = passwordEncoder;
         this.operationLogService = operationLogService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
@@ -161,6 +188,8 @@ public class UserServiceImpl implements UserService {
             user.setStudentNo(studentNo);
             user.setClassName(className);
             user.setPhone(StringUtils.hasText(phone) ? phone : null);
+            user.setMustChangePassword(1);
+            user.setPwdVersion(0);
 
             try {
                 transactionTemplate.executeWithoutResult(status -> {
@@ -264,6 +293,286 @@ public class UserServiceImpl implements UserService {
             text = text.substring(0, text.length() - 2);
         }
         return text;
+    }
+
+    @Override
+    public PageResult<UserVO> pageAccounts(String keyword, String className, Integer status,
+                                           Integer role, long page, long size) {
+        Integer callerRole = UserContext.getRole();
+        Roles.check(callerRole, Roles.ADMIN, Roles.COUNSELOR);
+        int targetRole = role == null ? Roles.STUDENT : role;
+        if (targetRole != Roles.STUDENT && targetRole != Roles.COUNSELOR) {
+            throw new BizException("只支持查询学生或辅导员账号");
+        }
+        boolean student = targetRole == Roles.STUDENT;
+        boolean counselorCaller = callerRole == Roles.COUNSELOR;
+        long current = Math.max(page, 1);
+        long pageSize = Math.min(Math.max(size, 1), 100);
+
+        List<String> deptClassNames = List.of();
+        if (counselorCaller) {
+            if (targetRole != Roles.STUDENT) {
+                throw new BizException(403, "辅导员只能查询本系学生");
+            }
+            Long deptId = requireCallerDepartment();
+            deptClassNames = classNamesOfDepartment(deptId);
+            if (StringUtils.hasText(className) && !deptClassNames.contains(className.trim())) {
+                throw new BizException(403, "只能查看本系学生");
+            }
+            if (deptClassNames.isEmpty()) {
+                return PageResult.of(0, current, pageSize, List.of());
+            }
+        }
+
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User> qw =
+                Wrappers.<User>lambdaQuery()
+                        .eq(User::getRole, targetRole)
+                        .eq(student && StringUtils.hasText(className), User::getClassName, className)
+                        .in(counselorCaller, User::getClassName, deptClassNames)
+                        .eq(status != null, User::getStatus, status);
+        if (student) {
+            qw.orderByAsc(User::getClassName).orderByAsc(User::getStudentNo);
+        } else {
+            qw.orderByAsc(User::getUsername);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String value = keyword.trim();
+            qw.and(w -> w.like(User::getUsername, value)
+                    .or().like(User::getRealName, value)
+                    .or().like(User::getStudentNo, value));
+        }
+
+        Page<User> result = userMapper.selectPage(new Page<>(current, pageSize), qw);
+        List<UserVO> records = result.getRecords().stream().map(this::toVO).toList();
+        return PageResult.of(result.getTotal(), current, pageSize, records);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO transferClass(Long id, UserClassRequest request) {
+        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User user = requireStudentAccount(id);
+        String target = request.getClassName().trim();
+        if (target.equals(user.getClassName())) {
+            return toVO(user);
+        }
+        Long exists = classInfoMapper.selectCount(Wrappers.<ClassInfo>lambdaQuery()
+                .eq(ClassInfo::getClassName, target));
+        if (exists == null || exists == 0) {
+            throw new BizException("目标班级不存在，请先在组织架构登记");
+        }
+        String before = user.getClassName();
+        user.setClassName(target);
+        userMapper.updateById(user);
+        operationLogService.record("学生转班", "USER", id, null, null,
+                (before == null ? "未分班" : before) + " -> " + target);
+        return toVO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO updateStatus(Long id, UserStatusRequest request) {
+        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User user = requireStudentAccount(id);
+        int before = user.getStatus() == null ? 0 : user.getStatus();
+        user.setStatus(request.getStatus());
+        userMapper.updateById(user);
+        operationLogService.record(request.getStatus() == 1 ? "停用学生" : "启用学生",
+                "USER", id, before, request.getStatus(), null);
+        return toVO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteStudent(Long id) {
+        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User user = requireStudentAccount(id);
+
+        long applications = applicationMapper.selectCount(Wrappers.<com.example.scholarship.entity.Application>lambdaQuery()
+                .eq(com.example.scholarship.entity.Application::getStudentId, id));
+        long objections = objectionMapper.selectCount(Wrappers.<com.example.scholarship.entity.Objection>lambdaQuery()
+                .eq(com.example.scholarship.entity.Objection::getStudentId, id));
+        long certs = povertyCertMapper.selectCount(Wrappers.<com.example.scholarship.entity.PovertyCert>lambdaQuery()
+                .eq(com.example.scholarship.entity.PovertyCert::getStudentId, id));
+        if (applications + objections + certs > 0) {
+            throw new BizException("该学生已有申请/异议/认定记录，不能删除；请改为“停用”");
+        }
+
+        userMapper.deletePhysical(id);
+        operationLogService.record("删除学生", "USER", id, null, null, user.getUsername());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO resetPassword(Long id, ResetPasswordRequest request) {
+        Integer callerRole = UserContext.getRole();
+        Roles.check(callerRole, Roles.ADMIN, Roles.COUNSELOR);
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            throw new BizException("账号不存在");
+        }
+        if (callerRole == Roles.COUNSELOR) {
+            if (user.getRole() == null || user.getRole() != Roles.STUDENT) {
+                throw new BizException(403, "只能重置本系学生的密码");
+            }
+            Long deptId = requireCallerDepartment();
+            if (!belongsToDepartment(user.getClassName(), deptId)) {
+                throw new BizException(403, "只能重置本系学生的密码");
+            }
+        } else {
+            Integer role = user.getRole();
+            if (role == null || (role != Roles.STUDENT && role != Roles.COUNSELOR)) {
+                throw new BizException("只能重置学生或辅导员账号的密码");
+            }
+        }
+        String custom = request == null ? null : request.getNewPassword();
+        boolean useDefault = !StringUtils.hasText(custom);
+        String newPassword = useDefault ? PasswordPolicy.DEFAULT_PASSWORD : custom.trim();
+        if (!useDefault) {
+            String reason = PasswordPolicy.validate(newPassword, user.getUsername(), user.getStudentNo());
+            if (reason != null) {
+                throw new BizException(reason);
+            }
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(1);
+        user.setPwdVersion((user.getPwdVersion() == null ? 0 : user.getPwdVersion()) + 1);
+        userMapper.updateById(user);
+        operationLogService.record("重置密码", "USER", id, null, null,
+                useDefault ? "重置为默认密码" : "重置为指定密码");
+        return toVO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public BatchResetResultVO resetPasswordBatch(BatchResetPasswordRequest request) {
+        Integer callerRole = UserContext.getRole();
+        Roles.check(callerRole, Roles.ADMIN, Roles.COUNSELOR);
+        String className = request == null || request.getClassName() == null
+                ? "" : request.getClassName().trim();
+        if (!StringUtils.hasText(className)) {
+            throw new BizException("请选择班级");
+        }
+        ClassInfo clazz = classInfoMapper.selectOne(Wrappers.<ClassInfo>lambdaQuery()
+                .eq(ClassInfo::getClassName, className));
+        if (clazz == null) {
+            throw new BizException("班级不存在，请先在组织架构登记");
+        }
+        if (callerRole == Roles.COUNSELOR) {
+            Long deptId = requireCallerDepartment();
+            if (!deptId.equals(clazz.getDepartmentId())) {
+                throw new BizException(403, "只能重置本系学生的密码");
+            }
+        }
+        List<User> students = userMapper.selectList(Wrappers.<User>lambdaQuery()
+                .eq(User::getRole, Roles.STUDENT)
+                .eq(User::getClassName, className));
+        if (students.isEmpty()) {
+            throw new BizException("该班级没有学生");
+        }
+        String hash = passwordEncoder.encode(PasswordPolicy.DEFAULT_PASSWORD);
+        for (User student : students) {
+            student.setPassword(hash);
+            student.setMustChangePassword(1);
+            student.setPwdVersion((student.getPwdVersion() == null ? 0 : student.getPwdVersion()) + 1);
+            userMapper.updateById(student);
+        }
+        operationLogService.record("批量重置密码", "CLASS", clazz.getId(), null, null,
+                className + "：重置 " + students.size() + " 人密码");
+        return new BatchResetResultVO(className, students.size());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public BatchStatusResultVO batchUpdateStatus(BatchStatusRequest request) {
+        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        String className = request == null || request.getClassName() == null
+                ? "" : request.getClassName().trim();
+        if (!StringUtils.hasText(className)) {
+            throw new BizException("请选择班级");
+        }
+        Integer status = request.getStatus();
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BizException("状态只能是 0 或 1");
+        }
+        ClassInfo clazz = classInfoMapper.selectOne(Wrappers.<ClassInfo>lambdaQuery()
+                .eq(ClassInfo::getClassName, className));
+        if (clazz == null) {
+            throw new BizException("班级不存在，请先在组织架构登记");
+        }
+        List<User> students = userMapper.selectList(Wrappers.<User>lambdaQuery()
+                .eq(User::getRole, Roles.STUDENT)
+                .eq(User::getClassName, className));
+        if (students.isEmpty()) {
+            throw new BizException("该班级没有学生");
+        }
+        int changed = 0;
+        for (User student : students) {
+            if (!status.equals(student.getStatus())) {
+                student.setStatus(status);
+                userMapper.updateById(student);
+                changed++;
+            }
+        }
+        String action = status == 1 ? "批量停用学生" : "批量启用学生";
+        operationLogService.record(action, "CLASS", clazz.getId(), null, null,
+                className + "：" + changed + " 人（班级共 " + students.size() + " 人）");
+        return new BatchStatusResultVO(className, status, changed);
+    }
+
+    /**
+     * 当前登录辅导员的所属系；未登录/非辅导员/未绑定系统一在调用前已由 Roles.check 处理。
+     */
+    private Long requireCallerDepartment() {
+        Long userId = UserContext.getUserId();
+        User caller = userId == null ? null : userMapper.selectById(userId);
+        if (caller == null || caller.getDepartmentId() == null) {
+            throw new BizException(403, "辅导员账号未绑定系，请联系管理员");
+        }
+        return caller.getDepartmentId();
+    }
+
+    private List<String> classNamesOfDepartment(Long departmentId) {
+        return classInfoMapper.selectList(Wrappers.<ClassInfo>lambdaQuery()
+                        .eq(ClassInfo::getDepartmentId, departmentId))
+                .stream()
+                .map(ClassInfo::getClassName)
+                .toList();
+    }
+
+    private boolean belongsToDepartment(String className, Long departmentId) {
+        if (!StringUtils.hasText(className)) {
+            return false;
+        }
+        ClassInfo clazz = classInfoMapper.selectOne(Wrappers.<ClassInfo>lambdaQuery()
+                .eq(ClassInfo::getClassName, className));
+        return clazz != null && departmentId.equals(clazz.getDepartmentId());
+    }
+
+    private User requireStudentAccount(Long id) {
+        User user = userMapper.selectById(id);
+        if (user == null || user.getRole() == null || user.getRole() != Roles.STUDENT) {
+            throw new BizException("学生账号不存在");
+        }
+        return user;
+    }
+
+    private UserVO toVO(User user) {
+        UserVO vo = new UserVO();
+        vo.setId(user.getId());
+        vo.setUsername(user.getUsername());
+        vo.setRealName(user.getRealName());
+        vo.setStudentNo(user.getStudentNo());
+        vo.setClassName(user.getClassName());
+        int status = user.getStatus() == null ? 0 : user.getStatus();
+        vo.setStatus(status);
+        vo.setStatusText(status == 1 ? "停用" : "正常");
+        if (user.getDepartmentId() != null) {
+            Department dept = departmentMapper.selectById(user.getDepartmentId());
+            vo.setDepartmentName(dept == null ? null : dept.getName());
+        }
+        vo.setCreatedAt(user.getCreatedAt());
+        return vo;
     }
 
     private record RowData(int rowNum, StudentImportRow data) {

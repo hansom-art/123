@@ -26,14 +26,14 @@
 | 申请状态 | 5 个：0 已提交、2 待审核、3 公示中、4 已通过、5 已驳回 |
 | 合法跃迁 | 6 条：0→2、2→4、2→5、5→0、4→3、3→4；异议改判补 3→5 |
 | 数据表 | 12 张（无 `review`） |
-| 接口 | 41 个 |
+| 接口 | 45 个 |
 | 页面 | 12 个 |
 | 账号 / 学生 | 65 / 62 |
 | 项目类型 | `project.project_type`：0 奖学金 / 1 建档 |
 | 建档认定 | 老师审核时录入 `application.final_level`（1=A / 2=B / 3=C） |
 | 名额 | 管理员按系**手工填写**，合计必须等于项目总名额 |
 | 机器预审 | 奖学金提交时自动执行，结果仅提示，不阻断人工审核 |
-| 需求基线 | `docs/需求规格说明书-v2.docx` v2.3（CR-001/002/003/004） |
+| 需求基线 | `docs/需求规格说明书-v2.docx` v2.4（CR-001/002/003/004/005） |
 
 ## 三、绝对不要做的事
 
@@ -109,7 +109,7 @@ npm run build
 python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 ```
 
-当前必须输出：41 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生 / 31 种子申请，当前章节数字差异 0 条。
+当前必须输出：45 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生 / 31 种子申请，当前章节数字差异 0 条。
 
 ### 临时库验证
 
@@ -125,7 +125,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 
 1. **读规约**：根 `AGENTS.md` + 目标模块 `AGENTS.md` + `HANDOFF.md` 顶部。
 2. **确认现状**：涉及文档/接口数字时先跑 `audit.py`；涉及代码时先读目标 Service/Controller。
-3. **需求变更**：新增/删除/修改需求，先写 `docs/需求变更说明-CR-2026-001-004.md` 的下一条 CR。
+3. **需求变更**：新增/删除/修改需求，先写 `docs/需求变更说明-CR-2026-001-009.md` 的下一条 CR。
 4. **需求规格**：同步 `docs/需求规格说明书-v2.md`，再生成 docx。
 5. **设计/计划**：同步 `plan.md` / `research.md` / `proposal.md` / `test.md`（如涉及）。
 6. **代码**：后端先改 Service，再改 Controller；前端先改 API，再改页面。
@@ -139,7 +139,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 ## 七、代码与接口硬约束
 
 - 统一返回 `Result`；业务异常用 `BizException`，由全局异常处理器转换。
-- 分页只允许 `GET /api/applications` 与 `GET /api/logs`，`size ≤ 100`。
+- 分页只允许 `GET /api/applications`、`GET /api/logs`、`GET /api/users`（CR-2026-005 批准），`size ≤ 100`。
 - 权限必须在 Service 层用 `Roles.check` / 本人/本系校验，前端隐藏按钮不算。
 - 辅导员只能看**本系**；学生只能看**本人**；管理员看全院但不能审核。
 - 关键写操作必须 `@Transactional`；名额、审核、异议、批量审核必须可回滚。
@@ -153,7 +153,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 ## 八、文档硬约束
 
 - 需求规格、可行性、RePPIT、测试报告是课程交付物，必须与代码一致。
-- 当前口径：3 角色、5 状态、12 表、41 接口、12 页面、65 账号/62 学生。
+- 当前口径：3 角色、5 状态、12 表、45 接口、12 页面、65 账号/62 学生。
 - 历史段落可保留旧词/旧数字，但必须标注“历史/已删除”，不能出现在当前章节。
 - 旧 docx 保留为历史，不覆盖；新版本用 `-v2` 或版本号命名。
 - `README` 只做运行/验收手册，不替代需求规格。
@@ -173,7 +173,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 - `review/` 工程评审规范：已创建（`review/README.md` + 6 份清单 + 模板 + 基线自评记录）。
 - `.codebuddy/rules/`：已创建（项目/后端/前端/文档/评审 5 份规则）。
 - `security/` 安全扫描报告：已创建（SAST/SCA/密钥/提示词注入四项 + 原始结果）。
-- 测试代码与覆盖率报告：已创建（68 个用例，JaCoCo 指令覆盖率 51.3%，达到 50% 线；分支 41.2%）。
+- 测试代码与覆盖率报告：已创建（74 个用例，JaCoCo 指令覆盖率 52.7%，达到 50% 线；分支 41.1%）。
 - 答辩 PPT / 演示脚本：未创建。
 
 后续补这些内容时，遵守本文件与对应模块规约，不要改动业务基线。

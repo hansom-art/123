@@ -10,6 +10,8 @@ description: This skill should be used when maintaining this software-engineerin
 只服务本项目根目录（奖助学金评审流程管理系统）。
 不用于其他课程、其他仓库或通用文档写作。
 
+> 分工：单个 CR、局部文档维护用本技能；**项目最终收尾、全部交付文档统一对齐**用 `delivery-doc-sync`（它复用本技能的 `audit.py` 与 `md2docx.py`）。
+
 ## 核心目的
 
 把“代码改了、文档没跟上”变成一条可重复的维护流程：
@@ -28,7 +30,7 @@ description: This skill should be used when maintaining this software-engineerin
 5. 新功能先更新需求基线/变更单，再实现；不直接改代码。
 6. 不重跑 `init.sql` 覆盖真实库；真实库已有手工验收数据。
 7. 不直接改 `.docx`；先改 `.md`，再用 `md2docx.py` 生成。
-8. 历史段落里的旧数字/旧词可以保留，但当前章节、需求规格、可行性、RePPIT 正文必须与 v2.3 基线一致。
+8. 历史段落里的旧数字/旧词可以保留，但当前章节、需求规格、可行性、RePPIT 正文必须与 v2.4 基线一致。
 
 ## 工作流决策
 
@@ -65,10 +67,10 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py --json --output "
 输出报告后，给用户一个**待确认清单**，例如：
 
 ```text
-实际：41 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生。
+实际：45 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生。
 当前章节不一致：README 顶部、HANDOFF 第 31 行。
 缺失：可行性报告 v2、测试报告 v2；RePPIT 四件仍是评议主题。
-建议顺序：需求规格 v2.3 → 可行性 v2 → RePPIT 四件 → 测试报告。
+建议顺序：需求规格 v2.4 → 可行性 v2.1 → RePPIT 四件 → 测试报告。
 是否按这个清单改？
 ```
 
@@ -150,11 +152,11 @@ python .codebuddy/skills/se-course-maintainer/scripts/handoff_snapshot.py
 | 角色 | 0 学生 / 2 辅导员 / 3 管理员 |
 | 状态 | 5 个；6 条跃迁；无状态 1 |
 | 表 | 12 张；无 `review` |
-| 接口 | 41 个 |
+| 接口 | 45 个 |
 | 页面 | 12 个 |
 | 账号 / 学生 | 65 / 62 |
 | 种子申请 | 31 条 |
-| 需求基线 | v2.3（CR-001/002/003/004） |
+| 需求基线 | v2.4（CR-001/002/003/004/005） |
 | 待实现 | 无；AR-07 绩点/排名阈值未实现 |
 | 待重写 | 无；RePPIT 四件、可行性 v2、测试报告 v2 已完成 |
 

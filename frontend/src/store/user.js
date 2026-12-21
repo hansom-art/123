@@ -23,6 +23,8 @@ export const useUserStore = defineStore('user', {
     realName: (state) => (state.userInfo ? state.userInfo.realName : ''),
     role: (state) => (state.userInfo ? state.userInfo.role : null),
     className: (state) => (state.userInfo ? state.userInfo.className : ''),
+    /** 首次登录或密码被重置后需要强制改密 */
+    mustChangePassword: (state) => !!(state.userInfo && state.userInfo.mustChangePassword),
     /** 辅导员所属系 */
     departmentId: (state) => (state.userInfo ? state.userInfo.departmentId ?? null : null),
     departmentName: (state) => (state.userInfo ? state.userInfo.departmentName ?? '' : ''),
@@ -37,7 +39,11 @@ export const useUserStore = defineStore('user', {
     async login(form) {
       const data = await loginApi(form)
       this.token = data.token
-      this.userInfo = { realName: data.realName, role: data.role }
+      this.userInfo = {
+        realName: data.realName,
+        role: data.role,
+        mustChangePassword: !!data.mustChangePassword
+      }
       localStorage.setItem(TOKEN_KEY, data.token)
       localStorage.setItem(USER_KEY, JSON.stringify(this.userInfo))
       // 登录响应只有 token/姓名/角色，立即拉一次 /me 补全班级与系信息
@@ -56,7 +62,8 @@ export const useUserStore = defineStore('user', {
         studentNo: data.studentNo,
         className: data.className,
         departmentId: data.departmentId ?? null,
-        departmentName: data.departmentName ?? ''
+        departmentName: data.departmentName ?? '',
+        mustChangePassword: !!data.mustChangePassword
       }
       localStorage.setItem(USER_KEY, JSON.stringify(this.userInfo))
       return this.userInfo

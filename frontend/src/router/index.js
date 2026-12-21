@@ -45,6 +45,12 @@ const routes = [
         meta: { title: '申请查询', roles: [2, 3] }
       },
       {
+        path: 'students',
+        name: 'students',
+        component: () => import('@/views/StudentAccountView.vue'),
+        meta: { title: '学生账号', roles: [2, 3] }
+      },
+      {
         path: 'stats',
         name: 'stats',
         component: () => import('@/views/StatsView.vue'),

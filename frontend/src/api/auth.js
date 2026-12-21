@@ -16,3 +16,11 @@ export function loginApi(data) {
 export function meApi() {
   return request.get('/api/auth/me')
 }
+
+/**
+ * 本人修改密码
+ * @param {{ oldPassword: string, newPassword: string }} data
+ */
+export function changePasswordApi(data) {
+  return request.put('/api/auth/password', data)
+}

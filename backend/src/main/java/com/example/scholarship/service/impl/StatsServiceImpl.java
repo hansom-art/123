@@ -102,11 +102,13 @@ public class StatsServiceImpl implements StatsService {
         }
 
         // 学生范围：role=0 且班级已挂系；辅导员再按本系裁剪
+        // CR-2026-009：学生数只统计未停用学生；停用学生的历史申请与认定仍按 studentClass 计入
         List<User> students = userMapper.selectList(
                 Wrappers.<User>lambdaQuery().eq(User::getRole, Roles.STUDENT));
         Map<Long, String> studentClass = new HashMap<>();
         Map<String, Long> studentCountByClass = new HashMap<>();
         Map<Long, Long> studentCountByDept = new HashMap<>();
+        long activeStudentTotal = 0;
         for (User student : students) {
             String className = student.getClassName();
             if (!StringUtils.hasText(className)) {
@@ -120,8 +122,12 @@ public class StatsServiceImpl implements StatsService {
                 continue;
             }
             studentClass.put(student.getId(), className);
-            studentCountByClass.merge(className, 1L, Long::sum);
-            studentCountByDept.merge(deptId, 1L, Long::sum);
+            boolean disabled = student.getStatus() != null && student.getStatus() == 1;
+            if (!disabled) {
+                activeStudentTotal++;
+                studentCountByClass.merge(className, 1L, Long::sum);
+                studentCountByDept.merge(deptId, 1L, Long::sum);
+            }
         }
 
         // 申请范围：按项目过滤后，再按学生范围裁剪
@@ -211,7 +217,7 @@ public class StatsServiceImpl implements StatsService {
         long quotaUsed = quotaAgg.values().stream().mapToLong(row -> row[1]).sum();
 
         StatsVO.Summary summary = new StatsVO.Summary();
-        summary.setStudentTotal(studentClass.size());
+        summary.setStudentTotal(activeStudentTotal);
         summary.setApplicationTotal(applicationTotal);
         summary.setSubmittedTotal(statusCount[0]);
         summary.setPendingTotal(statusCount[2]);

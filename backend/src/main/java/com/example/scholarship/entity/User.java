@@ -43,6 +43,17 @@ public class User {
     @TableField("created_at")
     private LocalDateTime createdAt;
 
+    /** 账号状态：0正常 1停用 */
+    private Integer status;
+
+    /** 首次登录需改密：0 否 1 是（新账号默认 1） */
+    @TableField("must_change_password")
+    private Integer mustChangePassword;
+
+    /** 密码版本：改密或重置后 +1，用于使旧 token 失效 */
+    @TableField("pwd_version")
+    private Integer pwdVersion;
+
     @TableLogic
     private Integer deleted;
 
@@ -124,6 +135,30 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    public Integer getMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(Integer mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public Integer getPwdVersion() {
+        return pwdVersion;
+    }
+
+    public void setPwdVersion(Integer pwdVersion) {
+        this.pwdVersion = pwdVersion;
     }
 
     public Integer getDeleted() {

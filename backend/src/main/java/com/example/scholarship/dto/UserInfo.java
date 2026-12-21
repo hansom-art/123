@@ -16,6 +16,8 @@ public class UserInfo {
     private Long departmentId;
     /** 辅导员所属系名称（学生/管理员为空） */
     private String departmentName;
+    /** 首次登录是否需要强制改密 */
+    private Boolean mustChangePassword;
 
     public UserInfo() {
     }
@@ -92,5 +94,13 @@ public class UserInfo {
 
     public void setDepartmentName(String departmentName) {
         this.departmentName = departmentName;
+    }
+
+    public Boolean getMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(Boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 }

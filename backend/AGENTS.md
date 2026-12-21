@@ -29,7 +29,7 @@ interceptor/  JWT 拦截器
 
 1. 统一前缀 `/api/`，统一返回 `Result<T>`；成功 `code=0`。
 2. 业务错误抛 `BizException`，由 `GlobalExceptionHandler` 转 400/401/403；不要在每个 Controller 里 try-catch。
-3. 分页只允许 `GET /api/applications` 与 `GET /api/logs`；`size` 上限 100。
+3. 分页只允许 `GET /api/applications`、`GET /api/logs`、`GET /api/users`（CR-2026-005）；`size` 上限 100。
 4. Controller 只做：
    - `@Valid @RequestBody` 参数校验；
    - `Roles.check` 或 Service 内权限；

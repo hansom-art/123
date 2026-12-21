@@ -140,6 +140,37 @@ class StatsServiceImplTest {
         assertThat(vo.getSummary().getApplicationTotal()).isEqualTo(1);
     }
 
+    @Test
+    void dashboardExcludesDisabledFromStudentCountButKeepsHistory() {
+        User admin = user(1L, "管理员", Roles.ADMIN, null);
+        when(userMapper.selectById(1L)).thenReturn(admin);
+        when(projectMapper.selectById(1L)).thenReturn(project());
+        when(departmentMapper.selectList(any())).thenReturn(List.of(
+                department(1L, "计算机系"), department(2L, "软件系")));
+        when(classInfoMapper.selectList(any())).thenReturn(List.of(
+                classInfo("计算机24-1", 1L), classInfo("软件24-1", 2L)));
+        User active = user(10L, "学生A", Roles.STUDENT, "计算机24-1");
+        User disabled = user(11L, "学生B", Roles.STUDENT, "软件24-1");
+        disabled.setStatus(1);
+        when(userMapper.selectList(any())).thenReturn(List.of(active, disabled));
+        when(applicationMapper.selectList(any())).thenReturn(List.of(
+                application(10L, 4), application(11L, 2)));
+        when(quotaMapper.selectList(any())).thenReturn(List.of(
+                quota(1L, 5, 2, 50), quota(2L, 2, 1, 20)));
+        when(povertyCertMapper.selectList(isNull())).thenReturn(List.of(
+                cert(11L, "2025-2026", 2)));
+
+        StatsVO vo = service.dashboard(1L);
+
+        assertThat(vo.getSummary().getStudentTotal()).isEqualTo(1);
+        assertThat(vo.getDepartments().get(1).getStudentCount()).isEqualTo(0);
+        assertThat(vo.getClasses().get(1).getStudentCount()).isEqualTo(0);
+        // 停用学生历史申请与认定仍计入
+        assertThat(vo.getSummary().getApplicationTotal()).isEqualTo(2);
+        assertThat(vo.getClasses().get(1).getApplicationCount()).isEqualTo(1);
+        assertThat(vo.getClasses().get(1).getCertB()).isEqualTo(1);
+    }
+
     private static Project project() {
         Project project = new Project();
         project.setId(1L);

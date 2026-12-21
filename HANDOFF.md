@@ -1,11 +1,11 @@
 # 交接说明（HANDOFF）
 
 > 给 VSCode + CodeBuddy 续接本项目用。  
-> 最近更新：**2026-12-09**（GitHub 开源准备 + 启动脚本 + 测试/安全/文档收尾）
+> 最近更新：**2026-12-14**（CR-2026-005 学生管理：转班 / 停用启用 / 无历史删除）
 
 ## 一、当前进度一句话
 
-**当前基线（2026-12-09）：课程 Demo 功能闭环，待验收；41 个接口 / 12 张表 / 12 个页面 / 65 个账号（62 学生）；需求规格 v2.3；本地 Git 已初始化，远程仓库待配置。**
+**当前基线（2026-12-14）：课程 Demo 功能闭环，待验收；45 个接口 / 12 张表 / 12 个页面 / 65 个账号（62 学生）；需求规格 v2.4；本地 Git 已初始化，远程仓库待配置。**
 
 ## 二、当前成果
 
@@ -17,21 +17,22 @@
 - 名额按系**手工下达**，各系合计必须等于项目总名额；无试算。
 - 奖学金机器规则预审（CR-2026-002），仅提示、不阻断；建档不预审。
 - 组织架构支持删除空班级/空系（CR-2026-003）。
+- 学生管理（CR-2026-005）：管理员在 `/org` 页分页查学生、转班（只改 `user.class_name`，不迁移历史）、停用/启用（停用后登录与旧 token 均 403）、仅无 application/objection/poverty_cert 记录可删除，有历史返回 400 建议停用。
 
 ### 文档
 
-- 需求规格 v2.3：`docs/需求规格说明书-v2.docx`
-- 变更说明 CR-2026-001-004：`docs/需求变更说明-CR-2026-001-004.docx`
-- 可行性报告 v2：`docs/可行性研究报告-v2.docx`
-- 测试报告 v2.5：`docs/测试报告-v2.md/.docx`
+- 需求规格 v2.4：`docs/需求规格说明书-v2.docx`
+- 变更说明 CR-2026-001-009：`docs/需求变更说明-CR-2026-001-009.docx`
+- 可行性报告 v2.1：`docs/可行性研究报告-v2.docx`
+- 测试报告 v2.6：`docs/测试报告-v2.md/.docx`
 - RePPIT 四件：`research.md` / `proposal.md` / `plan.md` / `test.md`
 - 技能实验：`docs/实验-使用与创建技能skill.docx`（含 2 张操作截图）
 - 开源：`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、`CHANGELOG.md`、`ROADMAP.md`、`.github/`
 
 ### 测试
 
-- 8 个测试类 / 68 个用例，全部通过。
-- JaCoCo：指令覆盖率 **51.3%**，分支 **41.2%**。
+- 11 个测试类 / 74 个用例，全部通过。
+- JaCoCo：指令覆盖率 **52.7%**，分支 **41.1%**。
 - 报告：`docs/测试覆盖率报告.md`；HTML 在 `backend/target/site/jacoco/`（构建产物，不入仓）。
 
 ### 安全与配置
@@ -88,7 +89,7 @@ cd C:\Users\ASUS-pc\WorkBuddy\project-1
 
 ## 历史记录（2026-11 至 2026-12，部分口径已过时）
 
-> 以下保留开发过程，便于追溯；当前事实以本页顶部、`AGENTS.md`、需求规格 v2.3 为准。  
+> 以下保留开发过程，便于追溯；当前事实以本页顶部、`AGENTS.md`、需求规格 v2.4 为准。  
 > 其中“评议小组 / 试算 / 按班名额 / 6 状态”等旧口径已被 CR-2026-001/004 覆盖，不要照做。
 
 **阶段 1 已完成；阶段 2 已交付、待用户验收；阶段 3 评议打分最小闭环已交付、待用户验收（2026-11-18）。** 阶段 2 内容：`user` 表补字段并改正 4 角色枚举（6 个测试账号）、新增 `project` / `quota` / `application` / `holiday` 四张表、11 个接口（项目 3 + 名额 2 + 申请 6）、前端 5 个页面（布局 / 项目 / 名额 / 我的申请 / 申请查询）。后端编译通过，并用真实 MySQL 8.0.25 + 启动后的 jar 跑过 20 项冒烟（见第六节）。
@@ -122,7 +123,9 @@ cd C:\Users\ASUS-pc\WorkBuddy\project-1
 
 **评议定位已调整（2026-11-30，用户决策，只改文案与菜单）**：评议以**线下会议为主，系统只录入结果**；评议仍只对建档项目（`need_review=1`），奖学金项目 `need_review=0` 由辅导员 `0→2` 直审；「评议小组」页面改为仅辅导员可见（`/panels` roles `[2]`），管理员只读接口保留；`ProjectView` 的流程选项改为「班级评议（线下会议后录入）」，`ReviewView` / `PanelView` 提示同步。**未动表、接口与去极值算法**。
 
-**需求基线 v2.3（2026-12-07）**：`docs/需求规格说明书-v2.docx`（3 角色 / 5 状态 / 12 表 / 41 接口）与 `docs/需求变更说明-CR-2026-001-004.docx`。CR-2026-002 机器预审、CR-2026-003 组织架构删除、CR-2026-004 名额手工下达均已实施；RePPIT 四件、可行性 v2、测试报告 v2 已完成。
+**需求基线 v2.4（2026-12-14）**：`docs/需求规格说明书-v2.docx`（3 角色 / 5 状态 / 12 表 / 45 接口）与 `docs/需求变更说明-CR-2026-001-009.docx`。CR-2026-002 机器预审、CR-2026-003 组织架构删除、CR-2026-004 名额手工下达均已实施；RePPIT 四件、可行性 v2.1、测试报告 v2.6 已完成。
+
+**学生管理（CR-2026-005，2026-12-14，待验收）**：`GET /api/users` 学生分页（关键词/班级/状态）、`PUT /api/users/{id}/class` 转班、`PUT /api/users/{id}/status` 停用/启用、`DELETE /api/users/{id}` 无历史删除；全部仅管理员，Service 层校验；写「学生转班 / 停用学生 / 启用学生 / 删除学生」日志；接口 41 → 45，表数不变。前端入口在 `/org` 页「学生管理」区块。临时库 `scholarship_i_test` + 8081 端到端验证通过，验证后已 DROP。
 
 **删除评议模块（2026-12-02，用户决策，待验收）**：删除 `review` 表（13→12 表）、评议/评议小组/完成评议 7 个接口（46→39）、2 个页面（14→12）、`role=1`、`user.is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消（8→6 条跃迁）；`project.need_review` 改为 `project_type`（0 奖学金 / 1 建档）；新增 `application.final_level`，建档通过时老师必须录入 A/B/C，公示结束按 `final_level` 写认定。真实库已执行迁移：`review` 已 DROP，存量状态 1 → 2，1013/1014 等已通过建档回填 final_level。
 
@@ -215,7 +218,7 @@ cd frontend && npm run dev
 | `dto/`（33 个） | Login x2、UserInfo、Project x3、ProjectField x2、Quota x2、Application x5（含 ApproveRequest）、Notice x3、Objection x3、ApplicationExportRow、PovertyCertVO、DepartmentVO / ClassVO / OrgSaveRequest、BatchReview x2、FormValueVO、StatsVO / OperationLogVO、StudentImportRow / ImportResultVO |
 | `service/` + `service/impl/`（14 组） | Auth / Project / ProjectField / Quota / Application / Notice / Objection / Export / OperationLog / Poverty / File / Org / Stats / User，全部「接口 + impl」分层 |
 | `util/` | JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 个工作日）/ **AcademicYearUtil（学年换算）** |
-| `controller/`（12 个，共 41 接口） | Auth(2) / Project(4) / **Quota(2，手工下达)** / **Application(13，加机器预审)** / Notice(3) / Objection(3) / Poverty(1) / File(1) / Org(8) / Stats(1) / OperationLog(1) / User(2) |
+| `controller/`（12 个，共 45 接口） | Auth(2) / Project(4) / **Quota(2，手工下达)** / **Application(13，加机器预审)** / Notice(3) / Objection(3) / Poverty(1) / File(1) / Org(8) / Stats(1) / OperationLog(1) / **User(6，导入 + 学生管理)** |
 | `scheduler/NoticeScheduler.java` | 公示到期自动结束，`@Scheduled(cron = "0 0 1 * * ?")`；启动类加了 `@EnableScheduling` |
 | `pom.xml` | `com.alibaba:easyexcel:3.3.4`（导出）+ **`org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0`（套餐 B Swagger）** |
 | `resources/db/init.sql` | 建库 + **12 张表** + **65 个账号（62 学生）** + 2 个系 / 4 个班 + **4 个演示项目** + 演示数据（8 名额 / 31 申请 / 6 公示 / 2 异议 / 41 日志 / 10 认定），可整段执行 |
@@ -234,7 +237,7 @@ cd frontend && npm run dev
 | `src/api/auth.js` | `login()`、`getMe()` |
 | `src/api/project.js` / `quota.js` / `application.js` | 项目 / 名额 / 申请 API 封装 |
 | `src/api/stats.js` / `log.js` | 统计看板 / 操作日志查询 API（套餐 B） |
-| `src/api/user.js` | 学生名单模板下载 / Excel 导入 API（2026-11-30） |
+| `src/api/user.js` | 学生名单模板下载 / Excel 导入 / 学生分页 / 转班 / 停用启用 / 删除 API |
 | `src/api/panel.js` | 评议成员列表 / 加入移出 / 任命组长（2026-11-30 改为学生账号） |
 | `src/router/index.js` | 11 个路由（含登录）；登录守卫 + `meta.roles` 角色拦截 |
 | `src/store/user.js` | Pinia 存 token / realName / role / className |
@@ -246,7 +249,7 @@ cd frontend && npm run dev
 | `src/views/ApplicationView.vue` / `ApplicationAdminView.vue` | 学生我的申请（含驳回原因）/ 管理端申请查询（含辅导员通过·驳回） |
 | `src/views/NoticeAdminView.vue` / `PublicityView.vue` | 公示管理（发起/结束/异议处理）/ 公示公告（脱敏、学生提异议）（阶段 4 新增） |
 | `src/api/file.js` / `poverty.js` | 材料上传/下载、认定结果查询 API（阶段 5-B 新增） |
-| `src/views/OrgView.vue` + `src/api/org.js` | 组织架构页（系/班增改 + 学生名单导入弹窗）与 API |
+| `src/views/OrgView.vue` + `src/api/org.js` | 组织架构页（系/班增改删 + 学生名单导入 + 学生管理区块）与 API |
 | `src/views/StatsView.vue` / `LogView.vue` | 统计看板（项目切换、名额使用率、按系/按班、认定分布）/ 操作日志查询（套餐 B 新增） |
 | `src/api/notice.js` / `objection.js` | 公示与异议 API 封装（阶段 4 新增） |
 | `src/styles/index.css`、`App.vue`、`index.html`、`package.json` | 基础壳 |
@@ -265,7 +268,7 @@ cd frontend && npm run dev
 | `plan.md` | 计划：4 里程碑、17 项任务、12 条验收标准 |
 | `test.md` | 测试：真实 MySQL 冒烟 16 项用例全绿（F1–F7 / P1–P8 / E1–E5） |
 
-另有一页式全景图（答辩/汇报可投屏）：`docs/项目全景图.svg` + `docs/项目全景图.md`（角色、流程、状态机、12 表、41 接口、四算法/规则、进度）。
+另有一页式全景图（答辩/汇报可投屏）：`docs/项目全景图.svg` + `docs/项目全景图.md`（角色、流程、状态机、12 表、45 接口、四算法/规则、进度）。
 
 **交接文件**（为 VSCode CodeBuddy 续接而新增）
 
@@ -578,7 +581,7 @@ cd frontend && npm run dev
 另两点顺带说明，不用现在决定：
 
 - `easyexcel 3.3.4` 属阶段 4 导出时才引入，现在装会白占依赖。
-- 根目录 `README.md` 已同步到当前现状（12 张表、65 个账号 / 62 学生、41 个接口、12 个页面、阶段 1–8 + 套餐 B + 名单导入 + 删除评议 + 组织架构删除 + 机器预审 + 名额手工下达自测清单），暂作启动/验收手册保留；若 AGENTS 严格限定产物范围需删除，说一声即可。
+- 根目录 `README.md` 已同步到当前现状（12 张表、65 个账号 / 62 学生、45 个接口、12 个页面、阶段 1–8 + 套餐 B + 名单导入 + 删除评议 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理自测清单），暂作启动/验收手册保留；若 AGENTS 严格限定产物范围需删除，说一声即可。
 
 **2026-11-18 已定（阶段 2 实施依据）**：#1 已按 BRIEF 改成 0/1/2/3，并补 `panel01`(1)、`admin01`(3)、`stu03`(0)；#2 已补 `student_no`、`class_name`、`phone`、`created_at`、`deleted`；#3 已补到 6 个账号；#4 已改名 `BizException`，service 全部拆成 `接口 + impl`；#5 Element Plus 版本暂不动（不影响阶段 2）。
 

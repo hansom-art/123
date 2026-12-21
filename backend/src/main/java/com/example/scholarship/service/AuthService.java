@@ -1,5 +1,6 @@
 package com.example.scholarship.service;
 
+import com.example.scholarship.dto.ChangePasswordRequest;
 import com.example.scholarship.dto.LoginRequest;
 import com.example.scholarship.dto.LoginResponse;
 import com.example.scholarship.dto.UserInfo;
@@ -14,4 +15,7 @@ public interface AuthService {
 
     /** 按 id 查询当前登录用户 */
     UserInfo getCurrentUser(Long userId);
+
+    /** 本人修改密码：校验原密码与密码规则，成功后清强制改密标记并递增密码版本 */
+    void changePassword(Long userId, ChangePasswordRequest request);
 }

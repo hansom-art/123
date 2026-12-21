@@ -27,15 +27,16 @@ public class JwtUtil {
     }
 
     /**
-     * 生成 token，subject 存用户 id，另外带上 username / realName / role 便于前端使用。
+     * 生成 token，subject 存用户 id，另外带上 username / realName / role 便于前端使用，pv 为密码版本。
      */
-    public String generateToken(Long userId, String username, String realName, Integer role) {
+    public String generateToken(Long userId, String username, String realName, Integer role, int pwdVersion) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("username", username)
                 .claim("realName", realName)
                 .claim("role", role)
+                .claim("pv", pwdVersion)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expireMillis))
                 .signWith(secretKey, Jwts.SIG.HS256)
