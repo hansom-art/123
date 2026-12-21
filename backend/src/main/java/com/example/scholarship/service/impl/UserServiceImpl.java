@@ -437,6 +437,8 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(1);
         user.setPwdVersion((user.getPwdVersion() == null ? 0 : user.getPwdVersion()) + 1);
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
         userMapper.updateById(user);
         operationLogService.record("重置密码", "USER", id, null, null,
                 useDefault ? "重置为默认密码" : "重置为指定密码");
@@ -475,6 +477,8 @@ public class UserServiceImpl implements UserService {
             student.setPassword(hash);
             student.setMustChangePassword(1);
             student.setPwdVersion((student.getPwdVersion() == null ? 0 : student.getPwdVersion()) + 1);
+            student.setFailedAttempts(0);
+            student.setLockedUntil(null);
             userMapper.updateById(student);
         }
         operationLogService.record("批量重置密码", "CLASS", clazz.getId(), null, null,

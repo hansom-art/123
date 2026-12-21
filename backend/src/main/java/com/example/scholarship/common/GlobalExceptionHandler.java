@@ -26,6 +26,8 @@ public class GlobalExceptionHandler {
             status = HttpStatus.UNAUTHORIZED;
         } else if (e.getCode() == HttpStatus.FORBIDDEN.value()) {
             status = HttpStatus.FORBIDDEN;
+        } else if (e.getCode() == HttpStatus.LOCKED.value()) {
+            status = HttpStatus.LOCKED;
         } else {
             status = HttpStatus.BAD_REQUEST;
         }

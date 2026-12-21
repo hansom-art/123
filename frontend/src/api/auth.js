@@ -24,3 +24,11 @@ export function meApi() {
 export function changePasswordApi(data) {
   return request.put('/api/auth/password', data)
 }
+
+/**
+ * 获取登录图形验证码
+ * @returns {Promise<{ captchaId: string, image: string }>} image 为 base64 data URL（SVG）
+ */
+export function getCaptchaApi() {
+  return request.get('/api/auth/captcha')
+}

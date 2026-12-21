@@ -45,6 +45,8 @@ CREATE TABLE `user`
     `status`     TINYINT         NOT NULL DEFAULT 0 COMMENT '账号状态：0正常 1停用',
     `must_change_password` TINYINT NOT NULL DEFAULT 1 COMMENT '首次登录需改密：0否 1是（默认首次登录强制改密）',
     `pwd_version` INT            NOT NULL DEFAULT 0 COMMENT '密码版本：改密/重置后+1，旧 token 失效',
+    `failed_attempts` INT        NOT NULL DEFAULT 0 COMMENT '连续登录失败次数：成功或重置后清零（CR-2026-014）',
+    `locked_until` DATETIME      NULL COMMENT '账号锁定到期时间，NULL 表示未锁定',
     `deleted`    TINYINT         NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删除 1已删除',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_username` (`username`),

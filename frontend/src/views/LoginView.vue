@@ -114,6 +114,30 @@
             </el-input>
           </el-form-item>
 
+          <el-form-item v-if="showCaptcha" prop="captchaCode">
+            <div class="captcha-row">
+              <el-input
+                v-model="form.captchaCode"
+                maxlength="4"
+                placeholder="验证码"
+                size="large"
+                autocomplete="off"
+                aria-label="验证码"
+              />
+              <img
+                v-if="captcha.image"
+                :src="captcha.image"
+                alt="图形验证码"
+                class="captcha-img"
+                title="点击刷新验证码"
+                @click="loadCaptcha"
+              />
+              <el-button link type="primary" :loading="captchaLoading" @click="loadCaptcha">
+                换一张
+              </el-button>
+            </div>
+          </el-form-item>
+
           <div class="form-row">
             <el-checkbox v-model="remember">记住账号</el-checkbox>
             <span class="form-tip">仅在本机保存账号，不保存密码</span>
@@ -162,6 +186,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
+import { getCaptchaApi } from '@/api/auth'
 import MenuIcon from '@/components/MenuIcon.vue'
 
 const router = useRouter()
@@ -176,20 +201,48 @@ const remember = ref(false)
 const errorMessage = ref('')
 const demoActive = ref('')
 
+const showCaptcha = ref(false)
+const captchaLoading = ref(false)
+const captcha = reactive({ id: '', image: '' })
+const form = reactive({
+  username: '',
+  password: '',
+  captchaCode: ''
+})
+
 const demoAccounts = [
   { role: '学生', username: '2224012101' },
   { role: '辅导员', username: 'teacher01' },
   { role: '管理员', username: 'admin01' }
 ]
 
-const form = reactive({
-  username: '',
-  password: ''
-})
-
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  captchaCode: [
+    {
+      validator: (rule, value, callback) => {
+        if (!showCaptcha.value) return callback()
+        if (!value || !value.trim()) return callback(new Error('请输入验证码'))
+        callback()
+      },
+      trigger: 'blur'
+    }
+  ]
+}
+
+async function loadCaptcha() {
+  captchaLoading.value = true
+  try {
+    const data = await getCaptchaApi()
+    captcha.id = data.captchaId
+    captcha.image = data.image
+    form.captchaCode = ''
+  } catch (e) {
+    errorMessage.value = e.message || '验证码加载失败，请重试'
+  } finally {
+    captchaLoading.value = false
+  }
 }
 
 onMounted(() => {
@@ -222,7 +275,12 @@ async function handleLogin() {
   loading.value = true
   try {
     const username = form.username.trim()
-    await userStore.login({ username, password: form.password })
+    const payload = { username, password: form.password }
+    if (showCaptcha.value) {
+      payload.captchaId = captcha.id
+      payload.captchaCode = form.captchaCode.trim()
+    }
+    await userStore.login(payload)
     if (remember.value) {
       localStorage.setItem(REMEMBER_KEY, username)
     } else {
@@ -233,6 +291,13 @@ async function handleLogin() {
     router.replace(redirect)
   } catch (e) {
     errorMessage.value = e.message || '登录失败'
+    if (errorMessage.value.includes('验证码')) {
+      showCaptcha.value = true
+      await loadCaptcha()
+    } else if (showCaptcha.value) {
+      // 每次失败都刷新验证码，避免图片过期或复用
+      await loadCaptcha()
+    }
   } finally {
     loading.value = false
   }
@@ -376,6 +441,23 @@ async function handleLogin() {
   margin: 10px 0 28px;
   font-size: 13px;
   color: var(--app-text-2);
+}
+
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.captcha-img {
+  width: 120px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border-light);
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #EAF1FC;
 }
 
 .form-row {

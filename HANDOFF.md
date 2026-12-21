@@ -5,7 +5,7 @@
 
 ## 一、当前进度一句话
 
-**当前基线（2026-12-21）：课程 Demo 功能闭环，待验收；55 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）；需求规格 v2.12；本地 Git 已初始化，远程仓库待配置。**
+**当前基线（2026-12-21）：课程 Demo 功能闭环，待验收；56 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）；需求规格 v2.13；本地 Git 已初始化，远程仓库待配置。**
 
 ## 二、当前成果
 
@@ -21,7 +21,7 @@
 
 ### 文档
 
-- 需求规格 v2.12：`docs/需求规格说明书-v2.docx`
+- 需求规格 v2.13：`docs/需求规格说明书-v2.docx`
 - 变更说明 CR-2026-001-009：`docs/需求变更说明-CR-2026-001-009.docx`
 - 可行性报告 v2.1：`docs/可行性研究报告-v2.docx`
 - 测试报告 v2.6：`docs/测试报告-v2.md/.docx`
@@ -31,8 +31,8 @@
 
 ### 测试
 
-- 18 个测试类 / 148 个用例，全部通过。
-- JaCoCo：指令覆盖率 **63.7%**，分支 **52.5%**。
+- 19 个测试类 / 158 个用例，全部通过。
+- JaCoCo：指令覆盖率 **64.5%**，分支 **53.4%**。
 - 报告：`docs/测试覆盖率报告.md`；HTML 在 `backend/target/site/jacoco/`（构建产物，不入仓）。
 
 ### 安全与配置
@@ -89,7 +89,7 @@ cd C:\Users\ASUS-pc\WorkBuddy\project-1
 
 ## 历史记录（2026-11 至 2026-12，部分口径已过时）
 
-> 以下保留开发过程，便于追溯；当前事实以本页顶部、`AGENTS.md`、需求规格 v2.12 为准。  
+> 以下保留开发过程，便于追溯；当前事实以本页顶部、`AGENTS.md`、需求规格 v2.13 为准。  
 > 其中“评议小组 / 试算 / 按班名额 / 6 状态”等旧口径已被 CR-2026-001/004 覆盖，不要照做。
 
 **阶段 1 已完成；阶段 2 已交付、待用户验收；阶段 3 评议打分最小闭环已交付、待用户验收（2026-11-18）。** 阶段 2 内容：`user` 表补字段并改正 4 角色枚举（6 个测试账号）、新增 `project` / `quota` / `application` / `holiday` 四张表、11 个接口（项目 3 + 名额 2 + 申请 6）、前端 5 个页面（布局 / 项目 / 名额 / 我的申请 / 申请查询）。后端编译通过，并用真实 MySQL 8.0.25 + 启动后的 jar 跑过 20 项冒烟（见第六节）。
@@ -123,7 +123,7 @@ cd C:\Users\ASUS-pc\WorkBuddy\project-1
 
 **评议定位已调整（2026-11-30，用户决策，只改文案与菜单）**：评议以**线下会议为主，系统只录入结果**；评议仍只对建档项目（`need_review=1`），奖学金项目 `need_review=0` 由辅导员 `0→2` 直审；「评议小组」页面改为仅辅导员可见（`/panels` roles `[2]`），管理员只读接口保留；`ProjectView` 的流程选项改为「班级评议（线下会议后录入）」，`ReviewView` / `PanelView` 提示同步。**未动表、接口与去极值算法**。
 
-**需求基线 v2.12（2026-12-21）**：`docs/需求规格说明书-v2.docx`（3 角色 / 5 状态 / 13 表 / 55 接口 / 15 页面）与 `docs/需求变更说明-CR-2026-001-009.docx`。CR-2026-002 机器预审、CR-2026-003 组织架构删除、CR-2026-004 名额手工下达、CR-2026-005 学生管理、CR-2026-006 账号密码管理、CR-2026-007 批量重置、CR-2026-008 批量停用、CR-2026-009 看板学生数口径、CR-2026-010 站内消息均已实施；RePPIT 四件、可行性 v2.1、测试报告 v2.6 已完成。
+**需求基线 v2.13（2026-12-21）**：`docs/需求规格说明书-v2.docx`（3 角色 / 5 状态 / 13 表 / 56 接口 / 15 页面）与 `docs/需求变更说明-CR-2026-001-009.docx`。CR-2026-002 机器预审、CR-2026-003 组织架构删除、CR-2026-004 名额手工下达、CR-2026-005 学生管理、CR-2026-006 账号密码管理、CR-2026-007 批量重置、CR-2026-008 批量停用、CR-2026-009 看板学生数口径、CR-2026-010 站内消息均已实施；RePPIT 四件、可行性 v2.1、测试报告 v2.6 已完成。
 
 **学生管理（CR-2026-005，2026-12-14，待验收）**：`GET /api/users` 学生分页（关键词/班级/状态）、`PUT /api/users/{id}/class` 转班、`PUT /api/users/{id}/status` 停用/启用、`DELETE /api/users/{id}` 无历史删除；全部仅管理员，Service 层校验；写「学生转班 / 停用学生 / 启用学生 / 删除学生」日志；接口 41 → 45，表数不变。前端入口在 `/org` 页「学生管理」区块。临时库 `scholarship_i_test` + 8081 端到端验证通过，验证后已 DROP。
 
@@ -215,10 +215,10 @@ cd frontend && npm run dev
 | `interceptor/JwtInterceptor.java` | 解析 Bearer token → 校验 → 写入 UserContext；失败返回 401 JSON |
 | `entity/`（12 个） | User / Project / ProjectField / Quota / Application / Holiday / Notice / Objection / OperationLog / PovertyCert / Department / ClassInfo |
 | `mapper/`（12 个） | 各表 `BaseMapper`，含 `ProjectFieldMapper`（配置按整体覆盖、物理删除旧行） |
-| `dto/`（44 个） | Login x2、UserInfo、Project x3、ProjectField x2、Quota x2、Application x5（含 ApproveRequest）、Notice x3、Objection x3、ApplicationExportRow、NoticeExportRow、NotificationVO、PovertyCertVO、DepartmentVO / ClassVO / OrgSaveRequest、BatchReview x2、FormValueVO、StatsVO / OperationLogVO、StudentImportRow / ImportResultVO |
+| `dto/`（45 个） | Login x2、CaptchaVO、UserInfo、Project x3、ProjectField x2、Quota x2、Application x5（含 ApproveRequest）、Notice x3、Objection x3、ApplicationExportRow、NoticeExportRow、NotificationVO、PovertyCertVO、DepartmentVO / ClassVO / OrgSaveRequest、BatchReview x2、FormValueVO、StatsVO / OperationLogVO、StudentImportRow / ImportResultVO |
 | `service/` + `service/impl/`（14 组） | Auth / Project / ProjectField / Quota / Application / Notice / Objection / Export / OperationLog / Poverty / File / Org / Stats / User，全部「接口 + impl」分层 |
 | `util/` | JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 个工作日）/ **AcademicYearUtil（学年换算）** |
-| `controller/`（13 个，共 55 接口） | Auth(3) / Project(4) / **Quota(2，手工下达)** / **Application(14，加机器预审与材料 ZIP)** / Notice(4，加公示名单导出) / Objection(3) / Poverty(1) / File(1) / Org(8) / Stats(1) / OperationLog(1) / **User(9，导入 + 学生管理 + 密码/批量)** / **Notification(4，站内消息)** |
+| `controller/`（13 个，共 56 接口） | Auth(4) / Project(4) / **Quota(2，手工下达)** / **Application(14，加机器预审与材料 ZIP)** / Notice(4，加公示名单导出) / Objection(3) / Poverty(1) / File(1) / Org(8) / Stats(1) / OperationLog(1) / **User(9，导入 + 学生管理 + 密码/批量)** / **Notification(4，站内消息)** |
 | `scheduler/NoticeScheduler.java` | 公示到期自动结束，`@Scheduled(cron = "0 0 1 * * ?")`；启动类加了 `@EnableScheduling` |
 | `pom.xml` | `com.alibaba:easyexcel:3.3.4`（导出）+ **`org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0`（套餐 B Swagger）** |
 | `resources/db/init.sql` | 建库 + **13 张表** + **65 个账号（62 学生）** + 2 个系 / 4 个班 + **4 个演示项目** + 演示数据（8 名额 / 31 申请 / 6 公示 / 2 异议 / 41 日志 / 10 认定），可整段执行；`db/migration/` 放增量 SQL |
@@ -268,7 +268,7 @@ cd frontend && npm run dev
 | `plan.md` | 计划：4 里程碑、17 项任务、12 条验收标准 |
 | `test.md` | 测试：真实 MySQL 冒烟 16 项用例全绿（F1–F7 / P1–P8 / E1–E5） |
 
-另有一页式全景图（答辩/汇报可投屏）：`docs/项目全景图.svg` + `docs/项目全景图.md`（角色、流程、状态机、13 表、55 接口、四算法/规则、进度）。
+另有一页式全景图（答辩/汇报可投屏）：`docs/项目全景图.svg` + `docs/项目全景图.md`（角色、流程、状态机、13 表、56 接口、四算法/规则、进度）。
 
 **交接文件**（为 VSCode CodeBuddy 续接而新增）
 

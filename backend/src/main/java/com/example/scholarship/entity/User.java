@@ -1,5 +1,6 @@
 package com.example.scholarship.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -53,6 +54,14 @@ public class User {
     /** 密码版本：改密或重置后 +1，用于使旧 token 失效 */
     @TableField("pwd_version")
     private Integer pwdVersion;
+
+    /** 连续登录失败次数（CR-2026-014）：成功登录或重置密码后清零 */
+    @TableField("failed_attempts")
+    private Integer failedAttempts;
+
+    /** 账号锁定到期时间；NULL 表示未锁定；更新时始终写入，保证重置/改密后可清空锁定 */
+    @TableField(value = "locked_until", updateStrategy = FieldStrategy.ALWAYS)
+    private LocalDateTime lockedUntil;
 
     @TableLogic
     private Integer deleted;
@@ -159,6 +168,22 @@ public class User {
 
     public void setPwdVersion(Integer pwdVersion) {
         this.pwdVersion = pwdVersion;
+    }
+
+    public Integer getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(Integer failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public void setLockedUntil(LocalDateTime lockedUntil) {
+        this.lockedUntil = lockedUntil;
     }
 
     public Integer getDeleted() {

@@ -1,5 +1,6 @@
 package com.example.scholarship.service;
 
+import com.example.scholarship.dto.CaptchaVO;
 import com.example.scholarship.dto.ChangePasswordRequest;
 import com.example.scholarship.dto.LoginRequest;
 import com.example.scholarship.dto.LoginResponse;
@@ -18,4 +19,7 @@ public interface AuthService {
 
     /** 本人修改密码：校验原密码与密码规则，成功后清强制改密标记并递增密码版本 */
     void changePassword(Long userId, ChangePasswordRequest request);
+
+    /** 生成登录图形验证码（CR-2026-014） */
+    CaptchaVO getCaptcha();
 }

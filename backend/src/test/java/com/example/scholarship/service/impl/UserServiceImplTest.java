@@ -195,6 +195,8 @@ class UserServiceImplTest {
     @Test
     void resetStudentPasswordToDefault() {
         User user = student(4L, "2224012103", "计算机24-1");
+        user.setFailedAttempts(5);
+        user.setLockedUntil(java.time.LocalDateTime.now().plusMinutes(10));
         when(userMapper.selectById(4L)).thenReturn(user);
         when(passwordEncoder.encode("123456")).thenReturn("defaultHash");
 
@@ -204,6 +206,8 @@ class UserServiceImplTest {
         assertThat(user.getPassword()).isEqualTo("defaultHash");
         assertThat(user.getMustChangePassword()).isEqualTo(1);
         assertThat(user.getPwdVersion()).isEqualTo(1);
+        assertThat(user.getFailedAttempts()).isZero();
+        assertThat(user.getLockedUntil()).isNull();
         verify(userMapper).updateById(user);
         verify(operationLogService).record("重置密码", "USER", 4L, null, null, "重置为默认密码");
     }
@@ -313,6 +317,10 @@ class UserServiceImplTest {
         User s1 = student(4L, "2224012103", "计算机24-1");
         User s2 = student(5L, "2224012104", "计算机24-1");
         s2.setPwdVersion(2);
+        s1.setFailedAttempts(4);
+        s1.setLockedUntil(java.time.LocalDateTime.now().plusMinutes(5));
+        s2.setFailedAttempts(2);
+        s2.setLockedUntil(java.time.LocalDateTime.now().plusMinutes(5));
         when(userMapper.selectList(any())).thenReturn(List.of(s1, s2));
         when(passwordEncoder.encode("123456")).thenReturn("defaultHash");
         BatchResetPasswordRequest request = new BatchResetPasswordRequest();
@@ -326,6 +334,10 @@ class UserServiceImplTest {
         assertThat(s1.getMustChangePassword()).isEqualTo(1);
         assertThat(s1.getPwdVersion()).isEqualTo(1);
         assertThat(s2.getPwdVersion()).isEqualTo(3);
+        assertThat(s1.getFailedAttempts()).isZero();
+        assertThat(s1.getLockedUntil()).isNull();
+        assertThat(s2.getFailedAttempts()).isZero();
+        assertThat(s2.getLockedUntil()).isNull();
         verify(userMapper).updateById(s1);
         verify(userMapper).updateById(s2);
         verify(operationLogService).record("批量重置密码", "CLASS", 5L, null, null,

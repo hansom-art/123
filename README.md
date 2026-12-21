@@ -35,13 +35,14 @@
 | 学生管理 | 管理员在组织架构页分页查学生、转班、停用/启用、删除无历史数据学生 | **已完成，待验收**（45 接口 / 12 表 / 12 页面） |
 | 账号密码 | 本人改密、首次登录强制改密、管理员/辅导员重置密码、按班批量重置、按班批量停用/启用、学生账号独立页、看板学生数排除停用 | **已完成，待验收**（49 接口 / 12 表 / 13 页面） |
 | 站内消息 | CR-2026-010：notification 表 + 6 类事件通知 + 顶栏铃铛 + 消息中心页 | **已完成，待验收**（当时 53 接口 / 13 表 / 14 页面） |
-| 导出与打印 | CR-2026-011：按筛选导出、公示名单导出、审批表打印页、材料 ZIP 打包 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
-| 表单配置增强 | CR-2026-012：表单字段支持 text/textarea/number/date/select、options_json、上移/下移排序、extra_json 后端校验 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
-| 流程参数化 | CR-2026-013：项目可配公示天数（1–15，默认 5）与是否需要公示（0/1）；不公示项目审核通过直接生效 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
+| 导出与打印 | CR-2026-011：按筛选导出、公示名单导出、审批表打印页、材料 ZIP 打包 | **已完成，待验收**（56 接口 / 13 表 / 15 页面） |
+| 表单配置增强 | CR-2026-012：表单字段支持 text/textarea/number/date/select、options_json、上移/下移排序、extra_json 后端校验 | **已完成，待验收**（56 接口 / 13 表 / 15 页面） |
+| 流程参数化 | CR-2026-013：项目可配公示天数（1–15，默认 5）与是否需要公示（0/1）；不公示项目审核通过直接生效 | **已完成，待验收**（当时 55 接口 / 13 表 / 15 页面） |
+| 登录保护 | CR-2026-014：连续 5 次失败锁定 15 分钟；失败 3 次后启用图形验证码；成功/重置/改密清零解锁 | **已完成，待验收**（56 接口 / 13 表 / 15 页面） |
 
-> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.12，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
+> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.13，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
 >
-> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印，共 55 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）**。
+> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印，共 56 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）**。
 > 2026-12-02 删除评议（用户决策）：删除 `review` 表、评议小组/打分/完成评议 7 个接口、2 个页面、`role=1`、`is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消；新增 `project.project_type`（0 奖学金 / 1 建档）与 `application.final_level`（老师录入 A/B/C）；建档流程改为 `0→2→4/5→3→4`，公示结束按 `final_level` 写认定。
 > 2026-12-07 组织架构删除：新增 `DELETE /api/org/classes/{id}`（班内 0 学生）与 `DELETE /api/org/departments/{id}`（系下 0 班级 / 0 名额 / 0 辅导员），物理删除并释放唯一键；接口 39 → 41。
 > 2026-12-07 机器预审（CR-2026-002）：奖学金提交时自动跑规则预审，结果仅提示；新增 `POST /api/applications/{id}/auto-review`；`application` 加 3 字段；接口 41 → 42。
@@ -53,6 +54,7 @@
 > 2026-12-21 导出与打印（CR-2026-011）：申请导出支持 `status`/`className` 筛选并带日期文件名；新增公示名单导出 `GET /api/notices/{id}/export`、材料 ZIP `GET /api/applications/{id}/materials/zip`、审批表打印页 `/print/application/:id`；接口 53 → 55，页面 14 → 15，表数不变。
 > 2026-12-21 表单配置增强（CR-2026-012）：`project_field` 新增 `options_json`；自定义字段类型 text/textarea/number/date/select，下拉选项 1–20 项校验，字段上移/下移排序；提交/修改申请时后端校验 extra_json 的必填、数字、日期、选项与长度；接口/页面/表数不变。
 > 2026-12-21 流程参数化（CR-2026-013）：`project` 新增 `publicity_days`（1–15，默认 5）与 `need_publicity`（0/1，默认 1）；发起公示按项目公示天数计算结束日期；`need_publicity=0` 时审核通过直接生效、不能发起公示，建档项目通过即写认定结果；接口/页面/表数不变。
+> 2026-12-21 登录保护（CR-2026-014）：`user` 新增 `failed_attempts` 与 `locked_until`；连续 5 次密码错误锁定 15 分钟，失败 3 次后登录需图形验证码 `GET /api/auth/captcha`；成功登录/重置密码/改密清零并解锁；接口 55 → 56，页面 15、表 13 不变。
 > 2026-11-23 追加：① 补 `PUT /api/applications/{id}/review-done`（单份完成评议 1→2）；② 测试账号统一为**学号登录**、班级名统一为 `计算机24-x`。
 > 2026-11-25 阶段 5-A：`user.is_leader`、`project.need_review`、`project.require_poverty` 三列；新增「评议小组」接口与页面、辅导员「开始审核」0→2、完成评议限组长。
 > 2026-11-25 阶段 5-B：第 10 张表 `poverty_cert`（认定结果）；建档复用 `application`（建档项目 `need_review=1`）；材料上传 `POST /api/files` 与鉴权下载；励志奖学金提交时校验「建档通过」并自动回填等级；建档审核不占名额，公示结束写认定结果。
@@ -109,12 +111,12 @@
 │       │   ├── util/JwtUtil.java              # JWT 生成 / 解析（HS256）
 │       │   ├── entity/                        # 13 张表实体（含 Department / ClassInfo / ProjectField / PovertyCert / Notification）
 │       │   ├── mapper/                        # 13 个 BaseMapper
-│       │   ├── dto/                           # 入参与出参（共 44 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO / NoticeExportRow）
-│       │   ├── service/                       # 15 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User / Notification
-│       │   │   └── impl/                      # 15 个实现类
+│       │   ├── dto/                           # 入参与出参（共 45 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO / NoticeExportRow / CaptchaVO）
+│       │   ├── service/                       # 16 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User / Notification / Captcha
+│       │   │   └── impl/                      # 16 个实现类
 │       │   ├── util/                          # JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 工作日）
 │       │   ├── scheduler/NoticeScheduler.java # 公示到期自动结束（每天 01:00）
-│       │   └── controller/                    # 13 个 Controller，共 55 个接口
+│       │   └── controller/                    # 13 个 Controller，共 56 个接口
 │       └── resources/
 │           ├── application.yml                # 端口、数据源、JWT、日志、springdoc
 │           ├── db/init.sql                    # 建库 + 13 张表 + 65 个账号（62 学生）+ 演示数据
@@ -447,7 +449,7 @@ npm run dev
 
 ## 八、接口清单（53 个）
 
-除 `POST /api/auth/login` 外，其余接口均需请求头 `Authorization: Bearer <token>`。首次登录或密码被重置后 `mustChangePassword=true`，仅放行 `/api/auth/me` 与 `/api/auth/password`。
+除 `POST /api/auth/login` 与 `GET /api/auth/captcha` 外，其余接口均需请求头 `Authorization: Bearer <token>`。首次登录或密码被重置后 `mustChangePassword=true`，仅放行 `/api/auth/me` 与 `/api/auth/password`。连续密码错误 5 次锁定 15 分钟；失败达到 3 次后下一次登录必须携带图形验证码（`captchaId`、`captchaCode`）。
 
 统一返回体（成功 `code = 0`；失败时 `code` 与 HTTP 状态码一致）：
 
@@ -455,11 +457,12 @@ npm run dev
 { "code": 0, "msg": "ok", "data": {} }
 ```
 
-### 8.1 认证（3）
+### 8.1 认证（4）
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/api/auth/login` | 登录，返回 token / realName / role / mustChangePassword |
+| POST | `/api/auth/login` | 登录，返回 token / realName / role / mustChangePassword；连续 5 次失败锁定 15 分钟；失败达到 3 次后需携带 `captchaId` + `captchaCode` |
+| GET | `/api/auth/captcha` | 获取登录图形验证码（公开）：返回 `captchaId` 与 `image`（base64 SVG data URL）；4 位、5 分钟有效、一次性使用 |
 | GET | `/api/auth/me` | 当前用户（含学号、班级、系、mustChangePassword） |
 | PUT | `/api/auth/password` | 本人改密：`{oldPassword, newPassword}`；6–20 位、含字母和数字、不等同账号学号；改密清 `must_change_password` 并递增 `pwd_version` |
 
@@ -1033,7 +1036,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 机器规则预审 | **已完成，待验收** | 奖学金提交自动预审 + 手动重跑；结果仅提示；3 字段；接口 41 → 42 |
 | 名额手工下达 | **已完成，待验收** | 删除系统计算与试算；按系手填，合计必须等于总名额；接口 42 → 41 |
 | 学生管理 | **已完成，待验收** | 组织架构页内嵌：学生分页（关键词/班级/状态）、转班（只改 class_name）、停用/启用（停用后 403）、仅无历史数据可删除；接口 41 → 45 |
-| 代码测试 | **已完成（指令覆盖率 63.7%）** | JUnit 5 + Mockito + JaCoCo；18 个测试类 / 148 用例；分支 52.5%，报告见 `docs/测试覆盖率报告.md` |
+| 代码测试 | **已完成（指令覆盖率 64.5%）** | JUnit 5 + Mockito + JaCoCo；19 个测试类 / 158 用例；分支 53.4%，报告见 `docs/测试覆盖率报告.md` |
 | 用户改密 | 不做 | 学生列表已在组织架构页（CR-2026-005），但没有改密/重置入口；账号密码固定 123456，答辩需说明 |
 | 统计口径限制 | 按已登记班级 | 未在 `class_info` 登记的班级不计入；认定分布取最新学年；看板不提供导出与下钻 |
 | 自定义字段检索 | 不支持 | 值存 JSON，只能展示不能按自定义字段筛选/统计；需要时拆值表 |
@@ -1048,8 +1051,8 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 文件 | 说明 |
 | --- | --- |
 | `docs/可行性研究报告-v2.docx` | v2.1，9 章 9 表 |
-| `docs/需求规格说明书-v2.docx` | v2.12，当前需求基线 |
-| `docs/测试报告-v2.docx` | v2.6，含 148 个单元测试与覆盖率 |
+| `docs/需求规格说明书-v2.docx` | v2.13，当前需求基线 |
+| `docs/测试报告-v2.docx` | v2.6，含 158 个单元测试与覆盖率 |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |
