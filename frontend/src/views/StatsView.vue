@@ -1,18 +1,17 @@
 ﻿<template>
   <div class="stats">
     <el-card shadow="never" class="page-card">
-      <PageHeader title="统计看板" description="按系/按班汇总申请、名额与认定分布；学生数只统计正常学生" />
-      <div class="toolbar">
+      <PageHeader title="统计看板" description="管理员全院按系/按班汇总；辅导员只看本系；学生数只统计正常学生" />
+
+      <FilterBar>
         <span class="label">评审项目</span>
         <el-select v-model="projectId" class="project-select" @change="load">
           <el-option :value="0" label="全部项目（跨项目汇总）" />
           <el-option v-for="item in projects" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
         <el-button :loading="loading" @click="load">刷新</el-button>
-        <span class="muted">
-          口径：学生数按 user 表实时统计；名额与已用来自 quota，下达时手填人数单列
-        </span>
-      </div>
+        <span class="muted">学生数按 user 表正常学生实时统计；名额与已用来自 quota</span>
+      </FilterBar>
 
       <el-alert
         v-if="role === 2"
@@ -59,66 +58,90 @@
         />
       </div>
 
-      <div class="section-title">
-        按系汇总
-        <span v-if="dashboard" class="section-sub">{{ dashboard.projectName }} · {{ dashboard.projectStatusText }}</span>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-title">按系名额使用率</span>
+            <span v-if="dashboard" class="chart-sub">{{ dashboard.projectName }} · {{ dashboard.projectStatusText }}</span>
+          </div>
+          <HBarList :items="quotaChartItems" suffix="%" empty-text="未下达" />
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">认定等级分布</div>
+          <DonutChart :items="certChartItems" total-label="认定总数" />
+        </div>
       </div>
-      <el-table :data="dashboard ? dashboard.departments : []" empty-text="暂无系数据">
-        <el-table-column prop="departmentName" label="系" min-width="140" />
-        <el-table-column prop="studentCount" label="实际学生数" width="110" />
-        <el-table-column label="下达时填写" width="110">
-          <template #default="{ row }">{{ row.declaredStudentCount === null ? '—' : row.declaredStudentCount }}</template>
-        </el-table-column>
-        <el-table-column prop="quotaNum" label="下达名额" width="100" />
-        <el-table-column prop="usedNum" label="已用名额" width="100" />
-        <el-table-column label="使用率" min-width="180">
-          <template #default="{ row }">
-            <div v-if="row.usageRate === null" class="muted">—</div>
-            <div v-else class="rate-cell">
-              <el-progress :percentage="row.usageRate" :stroke-width="8" :show-text="false" class="rate-bar" />
-              <span class="rate-text">{{ row.usageRate }}%</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="applicationCount" label="申请数" width="100" />
-        <el-table-column prop="approvedCount" label="已通过" width="100" />
-      </el-table>
 
-      <div class="section-title">按班汇总</div>
-      <el-table :data="dashboard ? dashboard.classes : []" empty-text="暂无班级数据">
-        <el-table-column prop="className" label="班级" min-width="140" />
-        <el-table-column prop="departmentName" label="系" min-width="120" />
-        <el-table-column prop="studentCount" label="学生数" width="90" />
-        <el-table-column prop="applicationCount" label="申请数" width="90" />
-        <el-table-column prop="approvedCount" label="已通过" width="90" />
-        <el-table-column label="认定 A" width="90">
-          <template #default="{ row }">
-            <el-tag v-if="row.certA" type="danger" effect="light">{{ row.certA }}</el-tag>
-            <span v-else class="muted">0</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="认定 B" width="90">
-          <template #default="{ row }">
-            <el-tag v-if="row.certB" type="warning" effect="light">{{ row.certB }}</el-tag>
-            <span v-else class="muted">0</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="认定 C" width="90">
-          <template #default="{ row }">
-            <el-tag v-if="row.certC" type="success" effect="light">{{ row.certC }}</el-tag>
-            <span v-else class="muted">0</span>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="chart-card chart-full">
+        <div class="chart-title">申请状态分布</div>
+        <StatusBars :items="statusChartItems" />
+      </div>
 
-      <div class="section-title">申请状态分布</div>
-      <el-table :data="dashboard ? dashboard.statusCounts : []" border size="small" class="status-table">
-        <el-table-column prop="statusText" label="状态" width="140" />
-        <el-table-column prop="count" label="数量" width="100" />
-        <el-table-column label="占比">
-          <template #default="{ row }">{{ percent(row.count) }}</template>
-        </el-table-column>
-      </el-table>
+      <el-collapse class="detail-collapse">
+        <el-collapse-item title="查看明细数据" name="detail">
+          <div class="section-title">
+            按系汇总
+            <span v-if="dashboard" class="section-sub">{{ dashboard.projectName }} · {{ dashboard.projectStatusText }}</span>
+          </div>
+          <el-table :data="dashboard ? dashboard.departments : []" empty-text="暂无系数据">
+            <el-table-column prop="departmentName" label="系" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="studentCount" label="实际学生数" width="110" />
+            <el-table-column label="下达时填写" width="110">
+              <template #default="{ row }">{{ row.declaredStudentCount === null ? '—' : row.declaredStudentCount }}</template>
+            </el-table-column>
+            <el-table-column prop="quotaNum" label="下达名额" width="100" />
+            <el-table-column prop="usedNum" label="已用名额" width="100" />
+            <el-table-column label="使用率" min-width="180">
+              <template #default="{ row }">
+                <div v-if="row.usageRate === null" class="muted">—</div>
+                <div v-else class="rate-cell">
+                  <el-progress :percentage="row.usageRate" :stroke-width="8" :show-text="false" class="rate-bar" />
+                  <span class="rate-text num">{{ row.usageRate }}%</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="applicationCount" label="申请数" width="100" />
+            <el-table-column prop="approvedCount" label="已通过" width="100" />
+          </el-table>
+
+          <div class="section-title">按班汇总</div>
+          <el-table :data="dashboard ? dashboard.classes : []" empty-text="暂无班级数据">
+            <el-table-column prop="className" label="班级" min-width="140" show-overflow-tooltip />
+            <el-table-column prop="departmentName" label="系" min-width="120" show-overflow-tooltip />
+            <el-table-column prop="studentCount" label="学生数" width="90" />
+            <el-table-column prop="applicationCount" label="申请数" width="90" />
+            <el-table-column prop="approvedCount" label="已通过" width="90" />
+            <el-table-column label="认定 A" width="90">
+              <template #default="{ row }">
+                <el-tag v-if="row.certA" type="primary" effect="light">{{ row.certA }}</el-tag>
+                <span v-else class="muted">0</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="认定 B" width="90">
+              <template #default="{ row }">
+                <el-tag v-if="row.certB" type="primary" effect="plain">{{ row.certB }}</el-tag>
+                <span v-else class="muted">0</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="认定 C" width="90">
+              <template #default="{ row }">
+                <el-tag v-if="row.certC" type="info" effect="light">{{ row.certC }}</el-tag>
+                <span v-else class="muted">0</span>
+              </template>
+            </el-table-column>
+          </el-table>
+
+          <div class="section-title">申请状态分布</div>
+          <el-table :data="dashboard ? dashboard.statusCounts : []" size="small" class="status-table">
+            <el-table-column prop="statusText" label="状态" width="140" />
+            <el-table-column prop="count" label="数量" width="100" />
+            <el-table-column label="占比">
+              <template #default="{ row }">{{ percent(row.count) }}</template>
+            </el-table-column>
+          </el-table>
+        </el-collapse-item>
+      </el-collapse>
     </el-card>
   </div>
 </template>
@@ -130,7 +153,11 @@ import { useUserStore } from '@/store/user'
 import { listProjects } from '@/api/project'
 import { getDashboard } from '@/api/stats'
 import PageHeader from '@/components/PageHeader.vue'
+import FilterBar from '@/components/FilterBar.vue'
 import StatCard from '@/components/StatCard.vue'
+import HBarList from '@/components/charts/HBarList.vue'
+import DonutChart from '@/components/charts/DonutChart.vue'
+import StatusBars from '@/components/charts/StatusBars.vue'
 
 const { role } = storeToRefs(useUserStore())
 
@@ -143,6 +170,43 @@ const summary = computed(() => (dashboard.value && dashboard.value.summary) || {
 const pendingTotal = computed(
   () => (summary.value.submittedTotal || 0) + (summary.value.pendingTotal || 0)
 )
+
+const quotaChartItems = computed(() => {
+  const rows = dashboard.value ? dashboard.value.departments : []
+  return rows.map((row) => {
+    const notSet = row.usageRate === null || row.usageRate === undefined
+    return {
+      label: row.departmentName,
+      value: notSet ? null : Number(row.usageRate),
+      max: 100,
+      caption: notSet
+        ? `名额 ${row.quotaNum || 0} / 已用 ${row.usedNum || 0} · 未下达`
+        : `名额 ${row.quotaNum || 0} / 已用 ${row.usedNum || 0}`
+    }
+  })
+})
+
+const certChartItems = computed(() => {
+  const rows = dashboard.value ? dashboard.value.classes : []
+  let a = 0
+  let b = 0
+  let c = 0
+  rows.forEach((row) => {
+    a += Number(row.certA) || 0
+    b += Number(row.certB) || 0
+    c += Number(row.certC) || 0
+  })
+  return [
+    { label: 'A 档', value: a, color: 'var(--chart-a)' },
+    { label: 'B 档', value: b, color: 'var(--chart-b)' },
+    { label: 'C 档', value: c, color: 'var(--chart-c)' }
+  ]
+})
+
+const statusChartItems = computed(() => {
+  const rows = dashboard.value ? dashboard.value.statusCounts : []
+  return rows.map((row) => ({ label: row.statusText, count: Number(row.count) || 0 }))
+})
 
 onMounted(async () => {
   try {
@@ -178,15 +242,14 @@ function percent(count) {
 </script>
 
 <style scoped>
-.page-card {
-  border-radius: 10px;
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+.page-card {
+  border-radius: var(--app-radius-m);
 }
 
 .label {
@@ -195,7 +258,8 @@ function percent(count) {
 }
 
 .project-select {
-  width: 320px;
+  width: 300px;
+  max-width: 100%;
 }
 
 .muted {
@@ -210,36 +274,60 @@ function percent(count) {
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 14px;
 }
 
-.stat-card {
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.chart-card {
+  padding: 16px 18px;
+  background: var(--app-surface);
   border: 1px solid var(--app-border-light);
-  border-radius: 8px;
-  padding: 14px 16px;
-  background: #fff;
+  border-radius: var(--app-radius-m);
+  box-shadow: var(--app-shadow-1);
+  min-width: 0;
 }
 
-.stat-label {
-  font-size: 13px;
-  color: var(--app-text-3);
+.chart-full {
+  margin-top: 14px;
 }
 
-.stat-value {
-  margin: 8px 0 6px;
-  font-size: 26px;
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.chart-title {
+  margin-bottom: 14px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--app-text);
 }
 
-.stat-sub {
-  font-size: 12px;
-  color: var(--app-text-3);
+.chart-head .chart-title {
+  margin-bottom: 0;
 }
 
-.stat-progress {
-  margin-bottom: 6px;
+.chart-sub {
+  font-size: 12px;
+  color: var(--app-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-collapse {
+  margin-top: 16px;
+  border-top: none;
+  border-bottom: none;
 }
 
 .section-title {
@@ -247,6 +335,10 @@ function percent(count) {
   font-weight: 600;
   color: var(--app-text);
   margin: 20px 0 10px;
+}
+
+.section-title:first-child {
+  margin-top: 4px;
 }
 
 .section-sub {
@@ -279,6 +371,18 @@ function percent(count) {
 @media (max-width: 1100px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1280px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
