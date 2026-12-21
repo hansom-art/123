@@ -281,6 +281,13 @@ class ApplicationServiceImplTest {
 
         assertThat(result.getAutoReviewStatus()).isEqualTo(2);
         assertThat(result.getAutoReviewReason()).contains("名额");
+        org.mockito.ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<Application>> wrapperCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(applicationMapper).update(any(), wrapperCaptor.capture());
+        com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<?> wrapper =
+                (com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<?>) wrapperCaptor.getValue();
+        assertThat(wrapper.getParamNameValuePairs().values())
+                .anyMatch(value -> value instanceof LocalDateTime);
         verify(operationLogService).record(eq("机器预审"), eq("APPLICATION"), eq(100L),
                 eq(null), eq(null), eq("预警"));
     }

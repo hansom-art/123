@@ -70,10 +70,12 @@ public class FileServiceImpl implements FileService {
                 || contentType.startsWith("application/msword")
                 || contentType.startsWith("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
                 || contentType.startsWith("image/jpeg")
-                || contentType.startsWith("image/png")
-                || contentType.startsWith("application/octet-stream");
+                || contentType.startsWith("image/png");
         if (!typeOk) {
             throw new BizException("文件类型校验未通过，请上传 pdf / Word / 图片");
+        }
+        if (!magicMatches(file, ext)) {
+            throw new BizException("文件内容与扩展名不匹配，请上传真实的 pdf / Word / 图片 文件");
         }
 
         String month = LocalDate.now().format(MONTH_FMT);
@@ -125,6 +127,40 @@ public class FileServiceImpl implements FileService {
         } catch (IOException e) {
             throw new BizException(500, "材料下载失败，请稍后重试");
         }
+    }
+
+    /** 文件头魔数校验，防止改扩展名或伪造 Content-Type 绕过白名单 */
+    private boolean magicMatches(MultipartFile file, String ext) {
+        byte[] head = new byte[8];
+        int len;
+        try (InputStream in = file.getInputStream()) {
+            len = in.readNBytes(head, 0, head.length);
+        } catch (IOException e) {
+            throw new BizException("文件读取失败，请重新选择文件");
+        }
+        if (len <= 0) {
+            return false;
+        }
+        return switch (ext) {
+            case "pdf" -> startsWith(head, len, 0x25, 0x50, 0x44, 0x46);
+            case "png" -> startsWith(head, len, 0x89, 0x50, 0x4E, 0x47);
+            case "jpg", "jpeg" -> startsWith(head, len, 0xFF, 0xD8, 0xFF);
+            case "docx" -> startsWith(head, len, 0x50, 0x4B);
+            case "doc" -> startsWith(head, len, 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1);
+            default -> false;
+        };
+    }
+
+    private boolean startsWith(byte[] data, int len, int... magic) {
+        if (len < magic.length) {
+            return false;
+        }
+        for (int i = 0; i < magic.length; i++) {
+            if ((data[i] & 0xFF) != magic[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private String contentTypeOf(String ext) {

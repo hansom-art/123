@@ -331,7 +331,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .eq(Application::getId, id)
                 .set(Application::getAutoReviewStatus, result.status())
                 .set(Application::getAutoReviewReason, result.reason())
-                .set(Application::getAutoReviewedAt, application.getAutoReviewedAt()));
+                .set(Application::getAutoReviewedAt, LocalDateTime.now()));
         operationLogService.record("机器预审", "APPLICATION", id, null, null,
                 Dicts.autoReviewStatus(result.status()));
         return toVO(applicationMapper.selectById(id), project, student);
