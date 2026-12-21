@@ -29,11 +29,8 @@
       </el-button>
     </FilterBar>
 
-    <el-table
-      :data="students"
-      v-loading="loading"
-      :empty-text="statusTab === 1 ? '没有已停用的学生' : '没有符合条件的学生'"
-    >
+    <SkeletonTable v-if="loading && students.length === 0" :rows="5" :columns="5" />
+    <el-table v-else-if="students.length" :data="students" v-loading="loading">
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="realName" label="姓名" width="110" />
       <el-table-column prop="className" label="班级" min-width="140" />
@@ -53,6 +50,13 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      :title="statusTab === 1 ? '没有已停用的学生' : '没有符合条件的学生'"
+      :description="statusTab === 1 ? '当前没有已停用的学生账号' : '可调整关键词或班级筛选后重试'"
+      :action-text="statusTab === 0 ? '清空筛选' : ''"
+      @action="clearFilter"
+    />
 
     <div class="pager">
       <el-pagination
@@ -156,6 +160,8 @@ import {
 } from '@/api/user'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const userStore = useUserStore()
 const isAdmin = computed(() => userStore.role === 3)
@@ -230,6 +236,13 @@ function handleStatusTabChange() {
   loadStudents()
 }
 
+function clearFilter() {
+  keyword.value = ''
+  classFilter.value = null
+  page.value = 1
+  loadStudents()
+}
+
 function openResetDialog(row) {
   resetForm.id = row.id
   resetForm.username = row.username
@@ -245,10 +258,19 @@ async function handleResetSave() {
     ElMessage.warning('新密码需 6-20 位且同时包含字母和数字，不能含空格')
     return
   }
+  try {
+    await ElMessageBox.confirm(
+      `确定重置学生「${resetForm.realName}」的密码吗？重置后该账号旧登录立即失效，下次登录需先修改密码。`,
+      '重置密码',
+      { type: 'warning', confirmButtonText: '确定重置', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    return
+  }
   resetSaving.value = true
   try {
     await resetUserPassword(resetForm.id, pwd)
-    ElMessage.success(pwd ? '已重置为指定密码' : '已重置为默认密码 123456')
+    ElMessage.success(pwd ? '已重置为指定密码' : '已重置为默认密码')
     resetVisible.value = false
     await loadStudents()
   } catch (e) {
@@ -272,7 +294,7 @@ async function handleBatchReset() {
     await ElMessageBox.confirm(
       `确定把「${batchClassName.value}」全部学生的密码重置为 123456 吗？重置后这些学生需要重新登录并修改密码。`,
       '按班批量重置密码',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
@@ -280,7 +302,7 @@ async function handleBatchReset() {
   batchSaving.value = true
   try {
     const result = await resetStudentsByClass(batchClassName.value)
-    ElMessage.success(`已重置「${result.className}」${result.count} 名学生的密码为 123456`)
+    ElMessage.success('已批量重置密码')
     batchVisible.value = false
     await loadStudents()
   } catch (e) {
@@ -304,9 +326,11 @@ async function handleBatchStatus() {
   const actionText = statusTarget.value === 1 ? '停用' : '启用'
   try {
     await ElMessageBox.confirm(
-      `确定把「${batchStatusClass.value}」全部学生${actionText}吗？`,
+      statusTarget.value === 1
+        ? `确定停用「${batchStatusClass.value}」全部学生吗？停用后这些学生不能登录、旧登录立即失效，历史数据保留。`
+        : `确定启用「${batchStatusClass.value}」全部已停用学生吗？启用后学生可重新登录（密码不变）。`,
       `按班批量${actionText}`,
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: `确认${actionText}`, cancelButtonText: '取消' }
     )
   } catch (e) {
     return
@@ -315,9 +339,9 @@ async function handleBatchStatus() {
   try {
     const result = await batchUpdateStudentStatus(batchStatusClass.value, statusTarget.value)
     if (result.count === 0) {
-      ElMessage.info(`「${result.className}」的学生已全部为${result.statusText}状态`)
+      ElMessage.info(`该班已全部为${result.statusText}状态`)
     } else {
-      ElMessage.success(`已${actionText}「${result.className}」${result.count} 名学生`)
+      ElMessage.success(`已${actionText} ${result.count} 名学生`)
     }
     statusVisible.value = false
     await loadStudents()
@@ -330,8 +354,8 @@ async function handleBatchStatus() {
 
 async function handleEnableStudent(row) {
   try {
-    await ElMessageBox.confirm(`确定启用学生「${row.realName}」的账号吗？`, '启用学生', {
-      type: 'warning'
+    await ElMessageBox.confirm(`确定启用学生「${row.realName}」的账号吗？启用后可重新登录，密码不变。`, '启用学生', {
+      type: 'warning', confirmButtonText: '确认启用', cancelButtonText: '取消'
     })
   } catch (e) {
     return

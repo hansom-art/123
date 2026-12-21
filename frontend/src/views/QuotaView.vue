@@ -1,5 +1,6 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
+    <PageHeader title="名额下达" description="管理员按系手工填写名额，各系合计必须等于项目总名额；系内分班由线下决定" />
     <div class="toolbar">
       <span class="label">评审项目</span>
       <el-select v-model="projectId" placeholder="请选择项目" class="project-select" @change="handleProjectChange">
@@ -29,7 +30,7 @@
         <el-tag v-else type="danger" effect="light">合计必须等于总名额</el-tag>
       </div>
 
-      <el-table :data="rows" border size="small" class="rows-table" empty-text="暂无系，请先在组织架构维护">
+      <el-table v-if="rows.length" :data="rows" size="small" class="rows-table">
         <el-table-column prop="departmentName" label="系" min-width="220" />
         <el-table-column prop="usedNum" label="已用名额" width="120" />
         <el-table-column label="本次下达名额" width="180">
@@ -51,6 +52,12 @@
           </template>
         </el-table-column>
       </el-table>
+      <EmptyState
+        v-else
+        class="rows-empty"
+        title="暂无系"
+        description="请先在组织架构维护系与班级，再回来下达名额"
+      />
 
       <div class="actions">
         <el-button
@@ -66,7 +73,8 @@
     </template>
 
     <div class="section-title">当前已下达</div>
-    <el-table :data="quotas" v-loading="loadingQuota" empty-text="该项目还没有下达名额">
+    <SkeletonTable v-if="loadingQuota && quotas.length === 0" :rows="4" :columns="4" />
+    <el-table v-else-if="quotas.length" :data="quotas" v-loading="loadingQuota">
       <el-table-column prop="departmentName" label="系" min-width="180" />
       <el-table-column prop="quotaNum" label="下达名额" width="120" />
       <el-table-column prop="usedNum" label="已用名额" width="120" />
@@ -74,6 +82,11 @@
         <template #default="{ row }"><span class="num">{{ formatDateTime(row.createdAt) }}</span></template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      title="还没有下达名额"
+      description="选择项目后按系填写名额并保存，保存结果会显示在这里"
+    />
   </el-card>
 </template>
 
@@ -83,6 +96,9 @@ import { listProjects } from '@/api/project'
 import { listDepartments } from '@/api/org'
 import { batchQuota, listQuotas } from '@/api/quota'
 import { formatDateTime } from '@/utils/format'
+import PageHeader from '@/components/PageHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const projects = ref([])
 const departments = ref([])
@@ -212,6 +228,12 @@ async function handleSave() {
 
 .rows-table {
   margin-bottom: 12px;
+}
+
+.rows-empty {
+  margin-bottom: 12px;
+  border: 1px dashed var(--app-border);
+  border-radius: var(--app-radius-s);
 }
 
 .actions {

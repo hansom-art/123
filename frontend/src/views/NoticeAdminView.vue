@@ -8,7 +8,8 @@
     </div>
 
     <div class="section-title">公示批次</div>
-    <el-table :data="notices" v-loading="loadingNotice" empty-text="还没有公示批次">
+    <SkeletonTable v-if="loadingNotice && notices.length === 0" :rows="4" :columns="6" />
+    <el-table v-else-if="notices.length" :data="notices" v-loading="loadingNotice">
       <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
       <el-table-column label="开始日期" width="120">
         <template #default="{ row }"><span class="num">{{ formatDate(row.startDate) }}</span></template>
@@ -29,6 +30,11 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      title="还没有公示批次"
+      description="选择项目发起公示后，批次会显示在这里；公示期间可查看明细并处理异议"
+    />
 
     <div class="section-title">异议处理</div>
     <div class="toolbar">
@@ -38,7 +44,8 @@
         <el-option :value="2" label="改判" />
       </el-select>
     </div>
-    <el-table :data="objections" v-loading="loadingObjection" empty-text="没有异议记录">
+    <SkeletonTable v-if="loadingObjection && objections.length === 0" :rows="4" :columns="8" />
+    <el-table v-else-if="objections.length" :data="objections" v-loading="loadingObjection">
       <el-table-column prop="realName" label="学生" width="90" />
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="className" label="班级" width="110" />
@@ -57,6 +64,7 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState v-else title="没有异议记录" description="公示期内学生提交的异议会显示在这里，可在此维持原判或改判" />
   </el-card>
 
   <el-dialog v-model="createVisible" title="发起公示" width="520px" @closed="resetCreate">
@@ -144,6 +152,8 @@ import { listProjects } from '@/api/project'
 import { closeNotice, createNotice, listNotices } from '@/api/notice'
 import { handleObjection, listObjections } from '@/api/objection'
 import { formatDate } from '@/utils/format'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const notices = ref([])
 const objections = ref([])
@@ -217,11 +227,11 @@ async function handleCreate() {
   }
   creating.value = true
   try {
-    const data = await createNotice({
+    await createNotice({
       projectId: createForm.projectId,
       startDate: createForm.startDate || undefined
     })
-    ElMessage.success(`公示已发起，结束日期 ${data.endDate}`)
+    ElMessage.success('公示已发起')
     createVisible.value = false
     await loadNotices()
   } catch (e) {
@@ -239,16 +249,16 @@ function openDetail(row) {
 async function handleClose(row) {
   try {
     await ElMessageBox.confirm(
-      `确定结束「${row.projectName}」的公示吗？结束后公示中的申请将转为「已通过」。`,
+      `确定结束「${row.projectName}」的公示吗？结束后公示中的申请将转为「已通过」，公示中通过的建档申请会写入认定结果。`,
       '结束公示',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认结束', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
   }
   try {
-    const data = await closeNotice(row.id)
-    ElMessage.success(`公示已结束，${data.updated} 份申请转为已通过`)
+    await closeNotice(row.id)
+    ElMessage.success('公示已结束')
     await loadAll()
   } catch (e) {
     ElMessage.error(e.message)
@@ -275,6 +285,17 @@ async function handleSubmit() {
   if (!handleForm.opinion.trim()) {
     ElMessage.warning('处理意见不能为空')
     return
+  }
+  if (handleForm.result === 2) {
+    try {
+      await ElMessageBox.confirm(
+        '改判会把该申请置为「已驳回」并回退 1 个已用名额，学生可修改后重新提交。',
+        '异议改判',
+        { type: 'warning', confirmButtonText: '确认改判', cancelButtonText: '取消' }
+      )
+    } catch (e) {
+      return
+    }
   }
   handling.value = true
   try {

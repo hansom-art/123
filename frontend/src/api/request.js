@@ -37,7 +37,12 @@ request.interceptors.response.use(
     return res ? res.data : null
   },
   (error) => {
-    const status = error.response && error.response.status
+    // 网络异常（后端未启动 / 断网）：不暴露底层英文 message
+    if (!error.response) {
+      return Promise.reject(new Error('网络异常，请检查后端服务是否启动'))
+    }
+
+    const status = error.response.status
 
     if (status === 401) {
       localStorage.removeItem('token')
@@ -48,11 +53,15 @@ request.interceptors.response.use(
       return Promise.reject(new Error('登录已失效，请重新登录'))
     }
 
-    const data = error.response && error.response.data
+    if (status >= 500) {
+      return Promise.reject(new Error('服务暂时不可用，请稍后重试'))
+    }
+
+    const data = error.response.data
     // 下载接口出错时后端返回的是 JSON，但前端按 Blob 接收，这里解析出提示
     if (data instanceof Blob) {
       return data.text().then((text) => {
-        let msg = '导出失败'
+        let msg = '下载失败，请稍后重试'
         try {
           const json = JSON.parse(text)
           if (json && json.msg) msg = json.msg
@@ -63,13 +72,14 @@ request.interceptors.response.use(
       })
     }
 
-    const msg = (data && data.msg) || error.message || '网络异常，请稍后重试'
-    // 强制改密期间残留的业务请求由后端以 403 拦截，静默处理，避免打断改密弹窗
-    if (status === 403 && msg === '首次登录请先修改初始密码') {
-      const silentError = new Error(msg)
+    const rawMsg = data && typeof data.msg === 'string' ? data.msg : ''
+    if (status === 403 && rawMsg === '首次登录请先修改初始密码') {
+      // 强制改密期间残留的业务请求静默处理，避免打断改密弹窗
+      const silentError = new Error(rawMsg)
       silentError.silent = true
       return Promise.reject(silentError)
     }
+    const msg = rawMsg || (status === 404 ? '请求的资源不存在' : '请求失败，请稍后重试')
     return Promise.reject(new Error(msg))
   }
 )

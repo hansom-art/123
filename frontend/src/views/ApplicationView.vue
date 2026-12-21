@@ -25,7 +25,8 @@
       title="尚未通过家庭经济困难认定（建档）；申请国家励志奖学金前，需要先完成建档并公示结束。"
     />
 
-    <el-table v-if="loading || mine.length" :data="mine" v-loading="loading">
+    <SkeletonTable v-if="loading && mine.length === 0" :rows="5" :columns="6" />
+    <el-table v-else-if="mine.length" :data="mine" v-loading="loading">
       <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
@@ -205,6 +206,7 @@ import { DIFFICULTY_OPTIONS, POVERTY_LEVEL_OPTIONS, applicationStatusType } from
 import { formatDateTime } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const mine = ref([])
 const projects = ref([])
@@ -489,7 +491,11 @@ async function handleSave() {
 
 async function handleWithdraw(row) {
   try {
-    await ElMessageBox.confirm(`确定撤回「${row.projectName}」的申请吗？`, '提示', { type: 'warning' })
+    await ElMessageBox.confirm(`确定撤回「${row.projectName}」的申请吗？撤回后该申请不再生效。`, '撤回申请', {
+      type: 'warning',
+      confirmButtonText: '确认撤回',
+      cancelButtonText: '取消'
+    })
   } catch (e) {
     return
   }

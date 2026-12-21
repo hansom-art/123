@@ -6,7 +6,8 @@
       <el-button @click="load">刷新</el-button>
     </div>
 
-    <el-table :data="notices" v-loading="loading" empty-text="还没有公示">
+    <SkeletonTable v-if="loading && notices.length === 0" :rows="5" :columns="6" />
+    <el-table v-else-if="notices.length" :data="notices" v-loading="loading">
       <el-table-column prop="projectName" label="评审项目" min-width="220" show-overflow-tooltip />
       <el-table-column label="开始日期" width="120">
         <template #default="{ row }"><span class="num">{{ formatDate(row.startDate) }}</span></template>
@@ -26,6 +27,11 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      title="还没有公示"
+      description="管理员发起公示后，公示批次会显示在这里，学生可在公示期内查看明细"
+    />
   </el-card>
 
   <el-dialog v-model="detailVisible" title="公示明细（脱敏）" width="760px">
@@ -90,6 +96,8 @@ import { useUserStore } from '@/store/user'
 import { listNotices } from '@/api/notice'
 import { submitObjection } from '@/api/objection'
 import { formatDate, formatDateRange } from '@/utils/format'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const userStore = useUserStore()
 const { role } = storeToRefs(userStore)
@@ -145,7 +153,7 @@ async function handleObjection() {
       applicationId: objectionTarget.value.applicationId,
       content: objectionContent.value.trim()
     })
-    ElMessage.success('异议已提交，请等待管理员处理')
+    ElMessage.success('异议已提交')
     objectionVisible.value = false
     await load()
   } catch (e) {

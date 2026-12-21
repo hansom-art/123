@@ -1,5 +1,6 @@
 <template>
   <el-card shadow="never" class="page-card">
+    <PageHeader title="操作日志" description="只增不改：状态变化由后端翻译中文，可按动作、对象、操作人与日期筛选" />
     <div class="toolbar">
       <el-input v-model="query.action" placeholder="动作（模糊）" clearable class="w150" />
       <el-select v-model="query.targetType" placeholder="对象类型" clearable class="w150">
@@ -29,11 +30,12 @@
       type="info"
       :closable="false"
       show-icon
-      title="操作日志只增不改（R9）：状态变化由后端翻译成中文，非状态类动作（新增系/任命组长等）状态列显示「—」"
+      title="操作日志只增不改（R9）：状态变化由后端翻译成中文，非状态类动作状态列显示「—」"
       class="tip"
     />
 
-    <el-table :data="rows" v-loading="loading" empty-text="没有符合条件的日志">
+    <SkeletonTable v-if="loading && rows.length === 0" :rows="6" :columns="6" />
+    <el-table v-else-if="rows.length" :data="rows" v-loading="loading">
       <el-table-column label="时间" width="160">
         <template #default="{ row }"><span class="num">{{ formatDateTime(row.createdAt) }}</span></template>
       </el-table-column>
@@ -47,6 +49,13 @@
       </el-table-column>
       <el-table-column prop="opinion" label="意见 / 说明" min-width="240" show-overflow-tooltip />
     </el-table>
+    <EmptyState
+      v-else
+      title="没有符合条件的日志"
+      description="可调整动作、对象类型、操作人或日期范围后重试"
+      action-text="清空筛选"
+      @action="reset"
+    />
 
     <el-pagination
       v-model:current-page="query.page"
@@ -66,6 +75,9 @@ import { onMounted, reactive, ref } from 'vue'
 import { pageLogs } from '@/api/log'
 import { TARGET_TYPE_OPTIONS, targetTypeText } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
+import PageHeader from '@/components/PageHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const rows = ref([])
 const total = ref(0)

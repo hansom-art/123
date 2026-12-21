@@ -10,7 +10,8 @@
       <el-button type="primary" @click="openCreate">新建项目</el-button>
     </FilterBar>
 
-    <el-table :data="projects" v-loading="loading">
+    <SkeletonTable v-if="loading && projects.length === 0" :rows="5" :columns="8" />
+    <el-table v-else-if="projects.length" :data="projects" v-loading="loading">
       <el-table-column prop="name" label="项目名称" min-width="220" show-overflow-tooltip />
       <el-table-column prop="category" label="类别" width="140" show-overflow-tooltip />
       <el-table-column prop="amount" label="金额(元)" width="100" />
@@ -43,6 +44,13 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      title="还没有评审项目"
+      description="创建奖学金或建档项目后，可配置申请表单、名额与公示流程"
+      action-text="新建项目"
+      @action="openCreate"
+    />
   </el-card>
 
   <el-dialog v-model="copyVisible" title="复制项目" width="520px">
@@ -176,6 +184,8 @@ import { PROJECT_STATUS_OPTIONS, projectStatusType } from '@/utils/dict'
 import { formatDate } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const projects = ref([])
 const loading = ref(false)
@@ -361,7 +371,7 @@ async function handleSave() {
       ElMessage.success('修改成功')
     } else {
       await createProject(payload)
-      ElMessage.success('项目已创建，状态为「未开始」')
+      ElMessage.success('已创建项目')
     }
     dialogVisible.value = false
     await load()
@@ -400,7 +410,7 @@ async function handleCopy() {
       applyStart: copyForm.applyStart,
       applyEnd: copyForm.applyEnd
     })
-    ElMessage.success('已复制，新项目状态为「未开始」')
+    ElMessage.success('已复制项目')
     copyVisible.value = false
     await load()
   } catch (e) {
@@ -413,7 +423,11 @@ async function handleCopy() {
 async function changeStatus(row, status) {
   const actionText = status === 1 ? '开始申请' : '结束申请'
   try {
-    await ElMessageBox.confirm(`确定要${actionText}「${row.name}」吗？`, '提示', { type: 'warning' })
+    await ElMessageBox.confirm(
+      `确定要${actionText}「${row.name}」吗？${status === 1 ? '开始后字段冻结，学生可在申请期内提交申请。' : '结束后学生不能再提交或修改申请。'}`,
+      actionText,
+      { type: 'warning', confirmButtonText: `确认${actionText}`, cancelButtonText: '取消' }
+    )
   } catch (e) {
     return
   }

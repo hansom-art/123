@@ -472,10 +472,19 @@ async function handleResetSave() {
     ElMessage.warning('新密码需 6-20 位且同时包含字母和数字，不能含空格')
     return
   }
+  try {
+    await ElMessageBox.confirm(
+      `确定重置「${resetForm.realName}」的密码吗？重置后该账号旧登录立即失效，下次登录需先修改密码。`,
+      '重置密码',
+      { type: 'warning', confirmButtonText: '确定重置', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    return
+  }
   resetSaving.value = true
   try {
     await resetUserPassword(resetForm.id, pwd)
-    ElMessage.success(pwd ? '已重置为指定密码' : '已重置为默认密码 123456')
+    ElMessage.success(pwd ? '已重置为指定密码' : '已重置为默认密码')
     resetVisible.value = false
     await Promise.all([loadStudents(), loadCounselors()])
   } catch (e) {
@@ -515,9 +524,13 @@ async function handleToggleStudentStatus(row) {
   const target = row.status === 1 ? 0 : 1
   const action = target === 1 ? '停用' : '启用'
   try {
-    await ElMessageBox.confirm(`确定${action}学生「${row.realName}」的账号吗？`, `${action}学生`, {
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      target === 1
+        ? `确定停用学生「${row.realName}」的账号吗？停用后不能登录、旧登录立即失效，历史数据保留。`
+        : `确定启用学生「${row.realName}」的账号吗？启用后可重新登录，密码不变。`,
+      `${action}学生`,
+      { type: 'warning', confirmButtonText: `确认${action}`, cancelButtonText: '取消' }
+    )
   } catch (e) {
     return
   }
@@ -533,9 +546,9 @@ async function handleToggleStudentStatus(row) {
 async function handleDeleteStudent(row) {
   try {
     await ElMessageBox.confirm(
-      `确定删除学生「${row.realName}」吗？有申请/异议/认定记录时会被拒绝，建议优先停用。`,
+      `确定删除学生「${row.realName}」吗？删除不可恢复；有申请/异议/认定记录时会被拒绝，建议优先停用。`,
       '删除学生',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
@@ -616,7 +629,11 @@ async function handleSaveClass() {
 
 async function handleDeleteDept(row) {
   try {
-    await ElMessageBox.confirm(`确定删除系「${row.name}」吗？`, '删除系', { type: 'warning' })
+    await ElMessageBox.confirm(
+      `确定删除系「${row.name}」吗？删除不可恢复，仅空系（无班级、无名额、无辅导员）可删除。`,
+      '删除系',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+    )
   } catch (e) {
     return
   }
@@ -637,7 +654,11 @@ async function handleDeleteDept(row) {
 
 async function handleDeleteClass(row) {
   try {
-    await ElMessageBox.confirm(`确定删除班级「${row.className}」吗？`, '删除班级', { type: 'warning' })
+    await ElMessageBox.confirm(
+      `确定删除班级「${row.className}」吗？删除不可恢复，仅班内无学生时可删除。`,
+      '删除班级',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+    )
   } catch (e) {
     return
   }
@@ -728,7 +749,7 @@ async function handleImport() {
     const result = await importStudents(selectedFile.value)
     importResult.value = result
     if (result.successCount > 0) {
-      ElMessage.success(`成功导入 ${result.successCount} 个学生`)
+      ElMessage.success(`已导入 ${result.successCount} 名学生`)
     } else {
       ElMessage.warning('没有新增账号，请看下方明细')
     }

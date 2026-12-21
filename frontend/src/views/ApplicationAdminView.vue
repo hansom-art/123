@@ -420,9 +420,9 @@ async function runBatch(action, reason) {
 async function handleBatchApprove() {
   try {
     await ElMessageBox.confirm(
-      `确定批量通过选中的 ${selection.value.length} 条申请吗？每条都会占用所在班的名额。`,
+      `确定批量通过选中的 ${selection.value.length} 条申请吗？每条都会占用学生所在系的 1 个名额，名额不足的会失败。`,
       '批量通过',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
@@ -434,12 +434,15 @@ async function handleBatchReject() {
   let reason = ''
   try {
     const res = await ElMessageBox.prompt(
-      `将驳回选中的 ${selection.value.length} 条申请，请填写统一意见（学生可见）`,
+      `将驳回选中的 ${selection.value.length} 条申请，请填写统一意见（学生可见）。驳回后学生可修改重提。`,
       '批量驳回',
       {
         inputType: 'textarea',
         inputPlaceholder: '驳回必须填写意见',
-        inputValidator: (value) => (value && value.trim() ? true : '驳回必须填写意见')
+        inputValidator: (value) => (value && value.trim() ? true : '驳回必须填写意见'),
+        confirmButtonText: '确认驳回',
+        cancelButtonText: '取消',
+        type: 'warning'
       }
     )
     reason = res.value.trim()
@@ -468,7 +471,7 @@ async function handleStartReview(row) {
     await ElMessageBox.confirm(
       `确定开始审核「${row.realName}」在「${row.projectName}」的申请吗？开始后学生不能撤回。`,
       '开始审核',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认开始', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
@@ -496,7 +499,7 @@ async function handleApprove(row) {
     await ElMessageBox.confirm(
       `确定通过「${row.realName}」在「${row.projectName}」的申请吗？通过后将占用本系 1 个名额。`,
       '审核通过',
-      { type: 'warning' }
+      { type: 'warning', confirmButtonText: '确认通过', cancelButtonText: '取消' }
     )
   } catch (e) {
     return
