@@ -67,7 +67,7 @@
         按系汇总
         <span v-if="dashboard" class="section-sub">{{ dashboard.projectName }} · {{ dashboard.projectStatusText }}</span>
       </div>
-      <el-table :data="dashboard ? dashboard.departments : []" border stripe empty-text="暂无系数据">
+      <el-table :data="dashboard ? dashboard.departments : []" empty-text="暂无系数据">
         <el-table-column prop="departmentName" label="系" min-width="140" />
         <el-table-column prop="studentCount" label="实际学生数" width="110" />
         <el-table-column label="下达时填写" width="110">
@@ -89,7 +89,7 @@
       </el-table>
 
       <div class="section-title">按班汇总</div>
-      <el-table :data="dashboard ? dashboard.classes : []" border stripe empty-text="暂无班级数据">
+      <el-table :data="dashboard ? dashboard.classes : []" empty-text="暂无班级数据">
         <el-table-column prop="className" label="班级" min-width="140" />
         <el-table-column prop="departmentName" label="系" min-width="120" />
         <el-table-column prop="studentCount" label="学生数" width="90" />

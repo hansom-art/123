@@ -30,14 +30,12 @@
 
     <el-table
       :data="students"
-      border
-      stripe
       v-loading="loading"
       :empty-text="statusTab === 1 ? '没有已停用的学生' : '没有符合条件的学生'"
     >
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="realName" label="姓名" width="110" />
-      <el-table-column prop="className" label="班级" min-width="130" />
+      <el-table-column prop="className" label="班级" min-width="140" />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'info' : 'success'" effect="light">
@@ -45,7 +43,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140">
+      <el-table-column label="操作" width="170">
         <template #default="{ row }">
           <el-button link type="primary" @click="openResetDialog(row)">重置密码</el-button>
           <el-button v-if="isAdmin && statusTab === 1" link type="success" @click="handleEnableStudent(row)">
@@ -356,6 +354,7 @@ async function handleEnableStudent(row) {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;

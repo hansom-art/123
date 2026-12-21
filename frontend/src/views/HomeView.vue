@@ -112,7 +112,7 @@
           <el-tag :type="item.status === 0 ? 'warning' : 'success'" effect="light" size="small">
             {{ item.statusText }}
           </el-tag>
-          <span class="notice-period num">{{ item.startDate }} 至 {{ item.endDate }}</span>
+          <span class="notice-period num">{{ formatDateRange(item.startDate, item.endDate) }}</span>
         </div>
       </div>
       <div v-else class="empty-text">暂无公示信息</div>
@@ -132,6 +132,7 @@ import { getDashboard } from '@/api/stats'
 import { listObjections } from '@/api/objection'
 import { listNotices } from '@/api/notice'
 import { APPLICATION_STATUS_OPTIONS, applicationStatusType } from '@/utils/dict'
+import { formatDateRange } from '@/utils/format'
 
 const router = useRouter()
 const userStore = useUserStore()

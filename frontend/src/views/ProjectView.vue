@@ -9,30 +9,30 @@
       <el-button type="primary" @click="openCreate">新建项目</el-button>
     </div>
 
-    <el-table :data="projects" v-loading="loading" border stripe>
-      <el-table-column prop="name" label="项目名称" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="category" label="类别" width="150" />
-      <el-table-column prop="amount" label="金额(元)" width="110" />
-      <el-table-column prop="totalQuota" label="总名额" width="90" />
-      <el-table-column label="类型" width="130">
+    <el-table :data="projects" v-loading="loading">
+      <el-table-column prop="name" label="项目名称" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="category" label="类别" width="140" show-overflow-tooltip />
+      <el-table-column prop="amount" label="金额(元)" width="100" />
+      <el-table-column prop="totalQuota" label="总名额" width="80" />
+      <el-table-column label="类型" width="160">
         <template #default="{ row }">
           <el-tag v-if="row.projectType === 1" type="warning" effect="plain">建档</el-tag>
           <el-tag v-else type="info" effect="plain">奖学金</el-tag>
           <el-tag v-if="row.requirePoverty === 1" type="danger" effect="plain" class="ml">需已建档</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="申请起止" min-width="210">
+      <el-table-column label="申请起止" min-width="200">
         <template #default="{ row }">
-          <div class="time">{{ row.applyStart }}</div>
-          <div class="time">至 {{ row.applyEnd }}</div>
+          <div class="time num">{{ formatDate(row.applyStart) }}</div>
+          <div class="time num">至 {{ formatDate(row.applyEnd) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="projectStatusType(row.status)" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="操作" width="230" fixed="right">
         <template #default="{ row }">
           <el-button v-if="row.status === 0" link type="primary" @click="openEdit(row)">编辑</el-button>
           <el-button v-if="row.status === 0" link type="success" @click="changeStatus(row, 1)">开始申请</el-button>
@@ -172,6 +172,7 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { copyProject, createProject, listProjects, updateProject } from '@/api/project'
 import { PROJECT_STATUS_OPTIONS, projectStatusType } from '@/utils/dict'
+import { formatDate } from '@/utils/format'
 
 const projects = ref([])
 const loading = ref(false)
@@ -450,6 +451,7 @@ async function changeStatus(row, status) {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;

@@ -66,11 +66,13 @@
     </template>
 
     <div class="section-title">当前已下达</div>
-    <el-table :data="quotas" v-loading="loadingQuota" border stripe empty-text="该项目还没有下达名额">
-      <el-table-column prop="departmentName" label="系" min-width="160" />
+    <el-table :data="quotas" v-loading="loadingQuota" empty-text="该项目还没有下达名额">
+      <el-table-column prop="departmentName" label="系" min-width="180" />
       <el-table-column prop="quotaNum" label="下达名额" width="120" />
       <el-table-column prop="usedNum" label="已用名额" width="120" />
-      <el-table-column prop="createdAt" label="下达时间" min-width="170" />
+      <el-table-column label="下达时间" min-width="160">
+        <template #default="{ row }"><span class="num">{{ formatDateTime(row.createdAt) }}</span></template>
+      </el-table-column>
     </el-table>
   </el-card>
 </template>
@@ -80,6 +82,7 @@ import { computed, onMounted, ref } from 'vue'
 import { listProjects } from '@/api/project'
 import { listDepartments } from '@/api/org'
 import { batchQuota, listQuotas } from '@/api/quota'
+import { formatDateTime } from '@/utils/format'
 
 const projects = ref([])
 const departments = ref([])
@@ -167,6 +170,7 @@ async function handleSave() {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;

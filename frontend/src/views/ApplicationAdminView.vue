@@ -43,31 +43,29 @@
     <el-table
       :data="records"
       v-loading="loading"
-      border
-      stripe
       empty-text="没有符合条件的申请"
       @selection-change="handleSelectionChange"
     >
       <el-table-column v-if="role === 2" type="selection" width="46" :selectable="canSelect" />
-      <el-table-column prop="realName" label="姓名" width="100" />
-      <el-table-column prop="studentNo" label="学号" width="140" />
-      <el-table-column prop="className" label="班级" width="120" />
-      <el-table-column prop="projectName" label="评审项目" min-width="170" show-overflow-tooltip />
-      <el-table-column label="状态" width="100">
+      <el-table-column prop="realName" label="姓名" width="90" />
+      <el-table-column prop="studentNo" label="学号" width="130" />
+      <el-table-column prop="className" label="班级" width="110" />
+      <el-table-column prop="projectName" label="评审项目" min-width="200" show-overflow-tooltip />
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="applicationStatusType(row.status)" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="gpa" label="绩点" width="80" />
-      <el-table-column prop="rankNo" label="排名" width="80" />
-      <el-table-column prop="difficultyText" label="诉求等级" width="100" />
-      <el-table-column label="认定等级" width="100">
+      <el-table-column prop="gpa" label="绩点" width="75" />
+      <el-table-column prop="rankNo" label="排名" width="75" />
+      <el-table-column prop="difficultyText" label="诉求等级" width="95" />
+      <el-table-column label="认定等级" width="110">
         <template #default="{ row }">
-          <span v-if="row.finalLevelText">{{ row.finalLevelText }}</span>
+          <span v-if="row.finalLevel >= 1">{{ row.finalLevelText }}</span>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="机器预审" width="105">
+      <el-table-column label="机器预审" width="100">
         <template #default="{ row }">
           <span v-if="row.projectType === 1" class="muted">—</span>
           <el-tag v-else :type="autoReviewTagType(row.autoReviewStatus)" effect="light">
@@ -75,8 +73,12 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="提交时间" min-width="170" />
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column label="提交时间" width="160">
+        <template #default="{ row }">
+          <span class="num">{{ formatDateTime(row.createdAt) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="210" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           <el-button v-if="role === 2 && row.status === 0" link type="warning" @click="handleStartReview(row)">
@@ -124,7 +126,7 @@
       <el-descriptions-item v-if="detail.autoReviewReason" label="预审原因" :span="2">
         {{ detail.autoReviewReason }}
       </el-descriptions-item>
-      <el-descriptions-item label="提交时间" :span="2">{{ detail.createdAt }}</el-descriptions-item>
+      <el-descriptions-item label="提交时间" :span="2">{{ formatDateTime(detail.createdAt) }}</el-descriptions-item>
       <el-descriptions-item label="申请理由" :span="2">{{ detail.reason }}</el-descriptions-item>
       <el-descriptions-item
         v-for="item in detail.formValues || []"
@@ -228,6 +230,7 @@ import {
   startReviewApplication
 } from '@/api/application'
 import { APPLICATION_STATUS_OPTIONS, applicationStatusType } from '@/utils/dict'
+import { formatDateTime } from '@/utils/format'
 
 const userStore = useUserStore()
 const { role } = storeToRefs(userStore)

@@ -16,3 +16,47 @@ body {
   color: #303133;
   -webkit-font-smoothing: antialiased;
 }
+
+/* 全局表格规范：去斑马纹、仅保留横向分隔线，表头浅底色，标签与表头不换行 */
+.el-table {
+  --el-table-border-color: #ebeef5;
+  --el-table-header-bg-color: #f7f9fc;
+  --el-table-header-text-color: #5b6577;
+  --el-table-row-hover-bg-color: #f7f9fc;
+  font-size: 13px;
+}
+
+.el-table th.el-table__cell {
+  background-color: var(--el-table-header-bg-color);
+  color: var(--el-table-header-text-color);
+  font-weight: 600;
+}
+
+.el-table th.el-table__cell > .cell,
+.el-table td.el-table__cell > .cell {
+  white-space: nowrap;
+}
+
+.el-table .cell .el-tag {
+  white-space: nowrap;
+}
+
+.el-table .cell .el-button + .el-button {
+  margin-left: 8px;
+}
+
+.el-table td.el-table__cell {
+  border-bottom: 1px solid var(--el-table-border-color);
+}
+
+.el-table__inner-wrapper::before {
+  background-color: #ebeef5;
+}
+
+/* 工具栏允许换行，避免窄屏挤压错位 */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

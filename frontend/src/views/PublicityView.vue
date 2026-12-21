@@ -1,22 +1,26 @@
 <template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">公示展示姓名与脱敏学号（前 6 位用 *，保留后 4 位，如 ******2102），便于核对。公示期内，学生可对本人公示中的申请提出异议。</span>
+      <span class="muted">姓名全显、学号脱敏（如 ******2102）；公示期内可对本人申请提异议</span>
       <div class="spacer" />
       <el-button @click="load">刷新</el-button>
     </div>
 
-    <el-table :data="notices" v-loading="loading" border stripe empty-text="还没有公示">
-      <el-table-column prop="projectName" label="评审项目" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="startDate" label="开始日期" width="120" />
-      <el-table-column prop="endDate" label="结束日期" width="120" />
-      <el-table-column label="状态" width="100">
+    <el-table :data="notices" v-loading="loading" empty-text="还没有公示">
+      <el-table-column prop="projectName" label="评审项目" min-width="220" show-overflow-tooltip />
+      <el-table-column label="开始日期" width="120">
+        <template #default="{ row }"><span class="num">{{ formatDate(row.startDate) }}</span></template>
+      </el-table-column>
+      <el-table-column label="结束日期" width="120">
+        <template #default="{ row }"><span class="num">{{ formatDate(row.endDate) }}</span></template>
+      </el-table-column>
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 0 ? 'warning' : 'success'" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="total" label="公示人数" width="100" />
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column prop="total" label="公示人数" width="90" />
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">查看公示</el-button>
         </template>
@@ -27,10 +31,10 @@
   <el-dialog v-model="detailVisible" title="公示明细（脱敏）" width="760px">
     <el-descriptions v-if="current" :column="2" border>
       <el-descriptions-item label="评审项目" :span="2">{{ current.projectName }}</el-descriptions-item>
-      <el-descriptions-item label="公示期">{{ current.startDate }} 至 {{ current.endDate }}</el-descriptions-item>
+      <el-descriptions-item label="公示期">{{ formatDateRange(current.startDate, current.endDate) }}</el-descriptions-item>
       <el-descriptions-item label="状态">{{ current.statusText }}</el-descriptions-item>
     </el-descriptions>
-    <el-table :data="current ? current.items : []" border size="small" class="detail-table">
+    <el-table :data="current ? current.items : []" size="small" class="detail-table">
       <el-table-column prop="realName" label="姓名" width="110" />
       <el-table-column prop="studentNo" label="学号" width="110" />
       <el-table-column prop="className" label="班级" width="120" />
@@ -85,6 +89,7 @@ import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
 import { listNotices } from '@/api/notice'
 import { submitObjection } from '@/api/objection'
+import { formatDate, formatDateRange } from '@/utils/format'
 
 const userStore = useUserStore()
 const { role } = storeToRefs(userStore)
@@ -159,6 +164,7 @@ async function handleObjection() {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;

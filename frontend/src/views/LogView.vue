@@ -33,10 +33,12 @@
       class="tip"
     />
 
-    <el-table :data="rows" v-loading="loading" border stripe empty-text="没有符合条件的日志">
-      <el-table-column prop="createdAt" label="时间" width="170" />
+    <el-table :data="rows" v-loading="loading" empty-text="没有符合条件的日志">
+      <el-table-column label="时间" width="160">
+        <template #default="{ row }"><span class="num">{{ formatDateTime(row.createdAt) }}</span></template>
+      </el-table-column>
       <el-table-column prop="operatorName" label="操作人" width="110" />
-      <el-table-column prop="action" label="动作" width="120" />
+      <el-table-column prop="action" label="动作" width="130" show-overflow-tooltip />
       <el-table-column label="对象" width="150">
         <template #default="{ row }">{{ targetTypeText(row.targetType) }} #{{ row.targetId }}</template>
       </el-table-column>
@@ -63,6 +65,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { pageLogs } from '@/api/log'
 import { TARGET_TYPE_OPTIONS, targetTypeText } from '@/utils/dict'
+import { formatDateTime } from '@/utils/format'
 
 const rows = ref([])
 const total = ref(0)

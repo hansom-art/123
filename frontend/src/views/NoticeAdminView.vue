@@ -1,24 +1,28 @@
 <template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">公示期为 5 个工作日（跳过周末与节假日表），公示期间学生可提异议。</span>
+      <span class="muted">公示期 5 个工作日，期间学生可提异议</span>
       <div class="spacer" />
       <el-button @click="loadAll">刷新</el-button>
       <el-button type="primary" @click="openCreate">发起公示</el-button>
     </div>
 
     <div class="section-title">公示批次</div>
-    <el-table :data="notices" v-loading="loadingNotice" border stripe empty-text="还没有公示批次">
+    <el-table :data="notices" v-loading="loadingNotice" empty-text="还没有公示批次">
       <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="startDate" label="开始日期" width="120" />
-      <el-table-column prop="endDate" label="结束日期（5 个工作日）" width="180" />
-      <el-table-column label="状态" width="100">
+      <el-table-column label="开始日期" width="120">
+        <template #default="{ row }"><span class="num">{{ formatDate(row.startDate) }}</span></template>
+      </el-table-column>
+      <el-table-column label="结束日期（5 个工作日）" width="180">
+        <template #default="{ row }"><span class="num">{{ formatDate(row.endDate) }}</span></template>
+      </el-table-column>
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 0 ? 'warning' : 'success'" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="total" label="公示人数" width="100" />
-      <el-table-column label="操作" width="190" fixed="right">
+      <el-table-column prop="total" label="公示人数" width="90" />
+      <el-table-column label="操作" width="180">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">查看明细</el-button>
           <el-button v-if="row.status === 0" link type="warning" @click="handleClose(row)">结束公示</el-button>
@@ -34,13 +38,13 @@
         <el-option :value="2" label="改判" />
       </el-select>
     </div>
-    <el-table :data="objections" v-loading="loadingObjection" border stripe empty-text="没有异议记录">
-      <el-table-column prop="realName" label="学生" width="100" />
-      <el-table-column prop="studentNo" label="学号" width="140" />
+    <el-table :data="objections" v-loading="loadingObjection" empty-text="没有异议记录">
+      <el-table-column prop="realName" label="学生" width="90" />
+      <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="className" label="班级" width="110" />
       <el-table-column prop="projectName" label="评审项目" min-width="160" show-overflow-tooltip />
       <el-table-column prop="content" label="异议内容" min-width="200" show-overflow-tooltip />
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="95">
         <template #default="{ row }">
           <el-tag :type="objectionType(row.status)" effect="light">{{ row.statusText }}</el-tag>
         </template>
@@ -82,8 +86,8 @@
   <el-dialog v-model="detailVisible" title="公示明细（脱敏）" width="720px">
     <el-descriptions v-if="detail" :column="2" border>
       <el-descriptions-item label="评审项目" :span="2">{{ detail.projectName }}</el-descriptions-item>
-      <el-descriptions-item label="开始日期">{{ detail.startDate }}</el-descriptions-item>
-      <el-descriptions-item label="结束日期">{{ detail.endDate }}</el-descriptions-item>
+      <el-descriptions-item label="开始日期">{{ formatDate(detail.startDate) }}</el-descriptions-item>
+      <el-descriptions-item label="结束日期">{{ formatDate(detail.endDate) }}</el-descriptions-item>
       <el-descriptions-item label="状态">{{ detail.statusText }}</el-descriptions-item>
       <el-descriptions-item label="公示人数">{{ detail.total }}</el-descriptions-item>
     </el-descriptions>
@@ -139,6 +143,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { listProjects } from '@/api/project'
 import { closeNotice, createNotice, listNotices } from '@/api/notice'
 import { handleObjection, listObjections } from '@/api/objection'
+import { formatDate } from '@/utils/format'
 
 const notices = ref([])
 const objections = ref([])
@@ -300,6 +305,7 @@ function objectionType(status) {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 12px;

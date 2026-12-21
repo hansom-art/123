@@ -14,8 +14,8 @@
           <span class="section-title">系</span>
           <el-button type="primary" size="small" @click="openDeptDialog()">新增系</el-button>
         </div>
-        <el-table :data="departments" border stripe v-loading="loadingDept" empty-text="还没有系">
-          <el-table-column prop="name" label="系名称" min-width="140" />
+        <el-table :data="departments" v-loading="loadingDept" empty-text="还没有系">
+          <el-table-column prop="name" label="系名称" min-width="140" show-overflow-tooltip />
           <el-table-column prop="classCount" label="班级数" width="90" />
           <el-table-column label="操作" width="210">
             <template #default="{ row }">
@@ -46,9 +46,9 @@
             <el-button type="primary" size="small" @click="openClassDialog()">新增班级</el-button>
           </div>
         </div>
-        <el-table :data="classes" border stripe v-loading="loadingClass" empty-text="该系还没有班级">
-          <el-table-column prop="className" label="班级名称" min-width="150" />
-          <el-table-column prop="departmentName" label="所属系" width="130" />
+        <el-table :data="classes" v-loading="loadingClass" empty-text="该系还没有班级">
+          <el-table-column prop="className" label="班级名称" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="departmentName" label="所属系" width="130" show-overflow-tooltip />
           <el-table-column prop="studentCount" label="学生数" width="90" />
           <el-table-column label="操作" width="150">
             <template #default="{ row }">
@@ -105,10 +105,10 @@
       </div>
     </div>
 
-    <el-table :data="students" border stripe v-loading="loadingStudent" empty-text="没有符合条件的学生">
+    <el-table :data="students" v-loading="loadingStudent" empty-text="没有符合条件的学生">
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="realName" label="姓名" width="110" />
-      <el-table-column prop="className" label="班级" min-width="130" />
+      <el-table-column prop="className" label="班级" min-width="140" show-overflow-tooltip />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'info' : 'success'" effect="light">
@@ -148,10 +148,10 @@
       <span class="section-title">辅导员账号</span>
       <span class="muted">管理员可重置辅导员密码；重置后旧 token 失效，下次登录需先改密</span>
     </div>
-    <el-table :data="counselors" border stripe v-loading="loadingCounselors" empty-text="暂无辅导员账号">
+    <el-table :data="counselors" v-loading="loadingCounselors" empty-text="暂无辅导员账号">
       <el-table-column prop="realName" label="姓名" width="120" />
       <el-table-column prop="username" label="账号" width="140" />
-      <el-table-column prop="departmentName" label="所属系" width="140" />
+      <el-table-column prop="departmentName" label="所属系" width="140" show-overflow-tooltip />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'info' : 'success'" effect="light">
@@ -753,8 +753,10 @@ async function handleImport() {
 
 .section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -766,6 +768,7 @@ async function handleImport() {
 
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }

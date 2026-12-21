@@ -1,7 +1,7 @@
 <template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">同一项目只能保留一条有效申请；撤回或驳回后可重新提交。</span>
+      <span class="muted">同一项目仅保留一条有效申请，撤回或驳回后可重新提交</span>
       <div class="spacer" />
       <el-button @click="loadMine">刷新</el-button>
       <el-button type="primary" @click="openCreate">提交申请</el-button>
@@ -24,19 +24,19 @@
       title="尚未通过家庭经济困难认定（建档）；申请国家励志奖学金前，需要先完成建档并公示结束。"
     />
 
-    <el-table :data="mine" v-loading="loading" border stripe empty-text="还没有提交过申请">
+    <el-table :data="mine" v-loading="loading" empty-text="还没有提交过申请">
       <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="applicationStatusType(row.status)" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="gpa" label="绩点" width="90" />
-      <el-table-column prop="rankNo" label="排名" width="90" />
-      <el-table-column prop="difficultyText" label="诉求等级" width="100" />
-      <el-table-column label="认定等级" width="100">
+      <el-table-column v-if="showGpa" prop="gpa" label="绩点" width="80" />
+      <el-table-column v-if="showRank" prop="rankNo" label="排名" width="80" />
+      <el-table-column v-if="showDifficulty" prop="difficultyText" label="诉求等级" width="95" />
+      <el-table-column v-if="showFinalLevel" label="认定等级" width="95">
         <template #default="{ row }">
-          <span v-if="row.finalLevelText">{{ row.finalLevelText }}</span>
+          <span v-if="hasFinalLevel(row)">{{ row.finalLevelText }}</span>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
@@ -46,24 +46,38 @@
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="材料" width="150">
+      <el-table-column label="材料" width="130">
         <template #default="{ row }">
           <template v-if="row.materialPaths && row.materialPaths.length">
-            <el-button
-              v-for="(path, index) in row.materialPaths"
-              :key="path"
-              link
-              type="primary"
-              @click="handleDownload(row, index)"
+            <el-dropdown
+              v-if="row.materialPaths.length > 1"
+              trigger="click"
+              @command="(index) => handleDownload(row, index)"
             >
-              材料{{ index + 1 }}
-            </el-button>
+              <el-button link type="primary">查看材料({{ row.materialPaths.length }})</el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item
+                    v-for="(path, index) in row.materialPaths"
+                    :key="path"
+                    :command="index"
+                  >
+                    材料 {{ index + 1 }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+            <el-button v-else link type="primary" @click="handleDownload(row, 0)">材料 1</el-button>
           </template>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="提交时间" min-width="170" />
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="提交时间" min-width="150">
+        <template #default="{ row }">
+          <span class="num">{{ formatDateTime(row.createdAt) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="150" :fixed="applicationColumnCount >= 8 ? 'right' : false">
         <template #default="{ row }">
           <el-button v-if="row.status === 0 || row.status === 5" link type="primary" @click="openEdit(row)">
             修改
@@ -180,6 +194,7 @@ import { downloadMaterial, uploadMaterial } from '@/api/file'
 import { materialBlob, materialDownloadName } from '@/utils/file'
 import { myPovertyCert } from '@/api/poverty'
 import { DIFFICULTY_OPTIONS, POVERTY_LEVEL_OPTIONS, applicationStatusType } from '@/utils/dict'
+import { formatDateTime } from '@/utils/format'
 
 const mine = ref([])
 const projects = ref([])
@@ -206,6 +221,28 @@ const rules = {
 }
 
 const openProjects = computed(() => projects.value.filter((item) => item.applyOpen))
+
+function hasFinalLevel(row) {
+  return row.finalLevel >= 1 && !!row.finalLevelText && row.finalLevelText !== '未认定'
+}
+
+function hasMeaningfulText(value) {
+  return !!value && value !== '未认定'
+}
+
+// 所有行对应字段都为空时隐藏该列，避免整列显示「—」
+const showGpa = computed(() => mine.value.some((row) => row.gpa !== null && row.gpa !== undefined && row.gpa !== ''))
+const showRank = computed(() => mine.value.some((row) => row.rankNo !== null && row.rankNo !== undefined))
+const showDifficulty = computed(() => mine.value.some((row) => hasMeaningfulText(row.difficultyText)))
+const showFinalLevel = computed(() => mine.value.some((row) => hasFinalLevel(row)))
+const applicationColumnCount = computed(
+  () =>
+    5 +
+    (showGpa.value ? 1 : 0) +
+    (showRank.value ? 1 : 0) +
+    (showDifficulty.value ? 1 : 0) +
+    (showFinalLevel.value ? 1 : 0)
+)
 
 /** 当前选中的项目（决定等级来源与是否需要材料） */
 const selectedProject = computed(
@@ -463,6 +500,7 @@ async function handleWithdraw(row) {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
