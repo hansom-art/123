@@ -72,6 +72,9 @@ public class ProjectServiceImpl implements ProjectService {
         project.setApplyEnd(request.getApplyEnd());
         project.setProjectType(checkFlags(request));
         project.setRequirePoverty(request.getRequirePoverty() == null ? 0 : request.getRequirePoverty());
+        int[] publicity = resolvePublicity(request, 5, 1);
+        project.setPublicityDays(publicity[0]);
+        project.setNeedPublicity(publicity[1]);
         // 新建一律从未开始起步，避免绕过状态机直接开申请
         project.setStatus(0);
         projectMapper.insert(project);
@@ -105,6 +108,11 @@ public class ProjectServiceImpl implements ProjectService {
             project.setApplyEnd(request.getApplyEnd());
             project.setProjectType(checkFlags(request));
             project.setRequirePoverty(request.getRequirePoverty() == null ? 0 : request.getRequirePoverty());
+            int existingDays = project.getPublicityDays() == null ? 5 : project.getPublicityDays();
+            int existingNeed = project.getNeedPublicity() == null ? 1 : project.getNeedPublicity();
+            int[] publicity = resolvePublicity(request, existingDays, existingNeed);
+            project.setPublicityDays(publicity[0]);
+            project.setNeedPublicity(publicity[1]);
 
             Integer target = request.getStatus() == null ? 0 : request.getStatus();
             if (target != 0 && target != 1) {
@@ -151,6 +159,8 @@ public class ProjectServiceImpl implements ProjectService {
         project.setApplyEnd(request.getApplyEnd());
         project.setProjectType(source.getProjectType() == null ? 0 : source.getProjectType());
         project.setRequirePoverty(source.getRequirePoverty() == null ? 0 : source.getRequirePoverty());
+        project.setPublicityDays(source.getPublicityDays() == null ? 5 : source.getPublicityDays());
+        project.setNeedPublicity(source.getNeedPublicity() == null ? 1 : source.getNeedPublicity());
         // 复制出来的项目统一从未开始起步，避免直接带出“申请中”状态
         project.setStatus(0);
         projectMapper.insert(project);
@@ -204,6 +214,25 @@ public class ProjectServiceImpl implements ProjectService {
         return projectType;
     }
 
+    /** 校验公示参数：未传时沿用默认/原值，传了则校验范围 */
+    private int[] resolvePublicity(ProjectSaveRequest request, int defaultDays, int defaultNeed) {
+        int days = defaultDays;
+        if (request.getPublicityDays() != null) {
+            days = request.getPublicityDays();
+            if (days < 1 || days > 15) {
+                throw new BizException("公示天数必须是 1-15 的整数");
+            }
+        }
+        int need = defaultNeed;
+        if (request.getNeedPublicity() != null) {
+            need = request.getNeedPublicity();
+            if (need != 0 && need != 1) {
+                throw new BizException("是否需要公示只能是 0 或 1");
+            }
+        }
+        return new int[]{days, need};
+    }
+
     private ProjectVO toVO(Project project) {
         ProjectVO vo = new ProjectVO();
         vo.setId(project.getId());
@@ -217,6 +246,8 @@ public class ProjectServiceImpl implements ProjectService {
         vo.setStatusText(Dicts.projectStatus(project.getStatus()));
         vo.setProjectType(project.getProjectType() == null ? 0 : project.getProjectType());
         vo.setRequirePoverty(project.getRequirePoverty() == null ? 0 : project.getRequirePoverty());
+        vo.setPublicityDays(project.getPublicityDays() == null ? 5 : project.getPublicityDays());
+        vo.setNeedPublicity(project.getNeedPublicity() == null ? 1 : project.getNeedPublicity());
         vo.setFields(projectFieldService.toVO(project.getId()));
         vo.setCreatedAt(project.getCreatedAt());
 

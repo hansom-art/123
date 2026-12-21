@@ -32,6 +32,11 @@ public class ProjectVO {
     /** 是否要求已建档：1 国家励志奖学金 0 其他 */
     private Integer requirePoverty;
 
+    /** 公示工作日数：1-15（CR-2026-013） */
+    private Integer publicityDays;
+    /** 是否需要公示：1 需要 / 0 不需要 */
+    private Integer needPublicity;
+
     /** 申请表单字段配置（学生端据此渲染表单） */
     private java.util.List<ProjectFieldVO> fields;
 
@@ -127,6 +132,22 @@ public class ProjectVO {
 
     public void setRequirePoverty(Integer requirePoverty) {
         this.requirePoverty = requirePoverty;
+    }
+
+    public Integer getPublicityDays() {
+        return publicityDays;
+    }
+
+    public void setPublicityDays(Integer publicityDays) {
+        this.publicityDays = publicityDays;
+    }
+
+    public Integer getNeedPublicity() {
+        return needPublicity;
+    }
+
+    public void setNeedPublicity(Integer needPublicity) {
+        this.needPublicity = needPublicity;
     }
 
     public java.util.List<ProjectFieldVO> getFields() {

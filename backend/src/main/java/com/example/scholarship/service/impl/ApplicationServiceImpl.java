@@ -321,6 +321,12 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .set(Application::getRejectReason, null));
         operationLogService.record("审核通过", "APPLICATION", id, 2, 4,
                 povertyProject ? Dicts.difficulty(finalLevel) : null);
+        // 不需要公示的项目：建档审核通过即写入认定结果；奖学金项目通过即生效
+        if (povertyProject && project.getNeedPublicity() != null && project.getNeedPublicity() == 0) {
+            application.setFinalLevel(finalLevel);
+            application.setStatus(4);
+            povertyService.certify(application, project);
+        }
         notifyApproved(application, project, finalLevel);
         return toVO(applicationMapper.selectById(id), project, student);
     }

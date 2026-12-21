@@ -44,6 +44,14 @@ public class Project {
     @TableField("require_poverty")
     private Integer requirePoverty;
 
+    /** 公示工作日数：1-15，默认 5（CR-2026-013） */
+    @TableField("publicity_days")
+    private Integer publicityDays;
+
+    /** 是否需要公示：1 需要，0 不需要（审核通过直接生效） */
+    @TableField("need_publicity")
+    private Integer needPublicity;
+
     @TableField("created_at")
     private LocalDateTime createdAt;
 
@@ -128,6 +136,22 @@ public class Project {
 
     public void setRequirePoverty(Integer requirePoverty) {
         this.requirePoverty = requirePoverty;
+    }
+
+    public Integer getPublicityDays() {
+        return publicityDays;
+    }
+
+    public void setPublicityDays(Integer publicityDays) {
+        this.publicityDays = publicityDays;
+    }
+
+    public Integer getNeedPublicity() {
+        return needPublicity;
+    }
+
+    public void setNeedPublicity(Integer needPublicity) {
+        this.needPublicity = needPublicity;
     }
 
     public LocalDateTime getCreatedAt() {

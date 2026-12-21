@@ -134,6 +134,36 @@
           active-text="要求已通过建档（国家励志奖学金）"
         />
       </el-form-item>
+      <el-form-item label="公示设置">
+        <div class="publicity-config">
+          <div class="publicity-row">
+            <span class="sub-label">需要公示</span>
+            <el-switch
+              v-model="form.needPublicity"
+              :active-value="1"
+              :inactive-value="0"
+              :disabled="originalStatus !== 0"
+              active-text="需要"
+              inactive-text="不需要"
+            />
+          </div>
+          <div class="publicity-row">
+            <span class="sub-label">公示天数</span>
+            <el-input-number
+              v-model="form.publicityDays"
+              :min="1"
+              :max="15"
+              :step="1"
+              :disabled="originalStatus !== 0 || form.needPublicity === 0"
+              controls-position="right"
+            />
+            <span class="hint-inline">工作日（1–15），默认 5</span>
+          </div>
+          <div class="hint">
+            不需要公示：审核通过后直接生效、不能发起公示；建档项目通过即写入认定结果。仅未开始状态可修改。
+          </div>
+        </div>
+      </el-form-item>
       <el-form-item label="申请表单">
         <div class="field-config">
           <div v-for="(field, index) in form.fields" :key="field.code || index" class="field-item">
@@ -260,6 +290,8 @@ const form = reactive({
   status: 0,
   projectType: 0,
   requirePoverty: 0,
+  publicityDays: 5,
+  needPublicity: 1,
   fields: []
 })
 
@@ -375,6 +407,8 @@ function resetForm() {
   form.status = 0
   form.projectType = 0
   form.requirePoverty = 0
+  form.publicityDays = 5
+  form.needPublicity = 1
   form.fields = defaultFields()
   originalStatus.value = 0
   if (formRef.value) formRef.value.clearValidate()
@@ -397,6 +431,8 @@ function openEdit(row) {
   form.status = row.status
   form.projectType = row.projectType ?? 0
   form.requirePoverty = row.requirePoverty ?? 0
+  form.publicityDays = row.publicityDays ?? 5
+  form.needPublicity = row.needPublicity ?? 1
   form.fields = row.fields && row.fields.length
     ? row.fields.map((field) => ({ ...field, options: Array.isArray(field.options) ? [...field.options] : [] }))
     : defaultFields()
@@ -458,6 +494,8 @@ async function handleSave() {
     status: form.status,
     projectType: form.projectType,
     requirePoverty: form.requirePoverty,
+    publicityDays: form.publicityDays,
+    needPublicity: form.needPublicity,
     fields: form.fields.map((field) => ({
       code: field.code || undefined,
       label: (field.label || '').trim(),
@@ -672,6 +710,29 @@ async function changeStatus(row, status) {
 
 .option-input {
   max-width: 280px;
+}
+
+.publicity-config {
+  width: 100%;
+}
+
+.publicity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.sub-label {
+  min-width: 70px;
+  font-size: 13px;
+  color: var(--app-text-2);
+}
+
+.hint-inline {
+  font-size: 12px;
+  color: var(--app-text-3);
 }
 
 .full {

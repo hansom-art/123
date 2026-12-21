@@ -54,6 +54,12 @@ public class ProjectSaveRequest {
     /** 申请表单字段配置；为空时使用默认（理由必填、其余隐藏） */
     private java.util.List<ProjectFieldRequest> fields;
 
+    /** 公示工作日数：1-15，空默认 5（CR-2026-013） */
+    private Integer publicityDays;
+
+    /** 是否需要公示：1 需要（默认）/ 0 不需要 */
+    private Integer needPublicity;
+
     public String getName() {
         return name;
     }
@@ -132,5 +138,21 @@ public class ProjectSaveRequest {
 
     public void setFields(java.util.List<ProjectFieldRequest> fields) {
         this.fields = fields;
+    }
+
+    public Integer getPublicityDays() {
+        return publicityDays;
+    }
+
+    public void setPublicityDays(Integer publicityDays) {
+        this.publicityDays = publicityDays;
+    }
+
+    public Integer getNeedPublicity() {
+        return needPublicity;
+    }
+
+    public void setNeedPublicity(Integer needPublicity) {
+        this.needPublicity = needPublicity;
     }
 }

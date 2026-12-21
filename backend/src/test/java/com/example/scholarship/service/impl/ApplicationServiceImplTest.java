@@ -210,6 +210,22 @@ class ApplicationServiceImplTest {
     }
 
     @Test
+    void approvePovertyWithoutPublicityWritesCertificationDirectly() {
+        project.setProjectType(1);
+        project.setNeedPublicity(0);
+        Application app = application(100L, 2);
+        Application updated = application(100L, 4);
+        updated.setFinalLevel(2);
+        when(applicationMapper.selectById(100L)).thenReturn(app, updated);
+        when(projectMapper.selectById(1L)).thenReturn(project);
+
+        ApplicationVO result = service.approve(100L, 2);
+
+        assertThat(result.getStatus()).isEqualTo(4);
+        verify(povertyService).certify(any(), any());
+    }
+
+    @Test
     void approvePovertyWritesLevelAndSkipsQuota() {
         project.setProjectType(1);
         Application app = application(100L, 2);

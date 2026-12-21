@@ -87,6 +87,9 @@ public class NoticeServiceImpl implements NoticeService {
         if (project == null) {
             throw new BizException("评审项目不存在");
         }
+        if (project.getNeedPublicity() != null && project.getNeedPublicity() == 0) {
+            throw new BizException("该项目设置为不需要公示，审核通过后直接生效");
+        }
         Long active = noticeMapper.selectCount(Wrappers.<Notice>lambdaQuery()
                 .eq(Notice::getProjectId, project.getId())
                 .eq(Notice::getStatus, 0));
@@ -107,7 +110,8 @@ public class NoticeServiceImpl implements NoticeService {
         Set<LocalDate> holidays = holidayMapper.selectList(Wrappers.<Holiday>lambdaQuery()
                         .between(Holiday::getHolidayDate, holidayFrom, holidayTo))
                 .stream().map(Holiday::getHolidayDate).collect(Collectors.toSet());
-        LocalDate end = WorkdayUtil.endDate(start, PUBLICITY_WORKDAYS, holidays);
+        int publicityDays = project.getPublicityDays() == null ? PUBLICITY_WORKDAYS : project.getPublicityDays();
+        LocalDate end = WorkdayUtil.endDate(start, publicityDays, holidays);
 
         Notice notice = new Notice();
         notice.setProjectId(project.getId());

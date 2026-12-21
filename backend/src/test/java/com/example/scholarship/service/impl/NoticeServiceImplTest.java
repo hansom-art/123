@@ -119,6 +119,52 @@ class NoticeServiceImplTest {
     }
 
     @Test
+    void createUsesConfiguredPublicityDays() {
+        Project project = project();
+        project.setPublicityDays(3);
+        project.setNeedPublicity(1);
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        when(noticeMapper.selectCount(any())).thenReturn(0L);
+        Application approved = new Application();
+        approved.setId(100L);
+        approved.setProjectId(1L);
+        approved.setStudentId(10L);
+        approved.setStatus(4);
+        when(applicationMapper.selectList(any())).thenReturn(List.of(approved), List.of());
+        when(holidayMapper.selectList(any())).thenReturn(List.of());
+        when(noticeMapper.insert(any())).thenAnswer(inv -> {
+            Notice notice = inv.getArgument(0);
+            notice.setId(9L);
+            return 1;
+        });
+        Notice saved = new Notice();
+        saved.setId(9L);
+        saved.setProjectId(1L);
+        saved.setStatus(0);
+        when(noticeMapper.selectById(9L)).thenReturn(saved);
+        NoticeCreateRequest request = new NoticeCreateRequest();
+        request.setProjectId(1L);
+        request.setStartDate(LocalDate.of(2026, 12, 7));
+
+        service.create(request);
+
+        org.mockito.ArgumentCaptor<Notice> captor = org.mockito.ArgumentCaptor.forClass(Notice.class);
+        verify(noticeMapper).insert(captor.capture());
+        assertThat(captor.getValue().getEndDate()).isEqualTo(LocalDate.of(2026, 12, 10));
+    }
+
+    @Test
+    void createRejectsProjectWithoutPublicity() {
+        Project project = project();
+        project.setNeedPublicity(0);
+        when(projectMapper.selectById(1L)).thenReturn(project);
+
+        assertThatThrownBy(() -> service.create(request()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("不需要公示");
+    }
+
+    @Test
     void createRejectsWhenActiveNoticeExists() {
         when(projectMapper.selectById(1L)).thenReturn(project());
         when(noticeMapper.selectCount(any())).thenReturn(1L);

@@ -17,6 +17,7 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -88,6 +89,82 @@ class ProjectServiceImplTest {
         assertThat(result.getId()).isEqualTo(1L);
         assertThat(result.getStatus()).isZero();
         verify(projectFieldService).save(any(), any(), any(Boolean.class), any(Boolean.class));
+    }
+
+    @Test
+    void createDefaultsPublicityDaysAndNeedPublicity() {
+        when(projectMapper.insert(any())).thenAnswer(inv -> {
+            Project project = inv.getArgument(0);
+            project.setId(1L);
+            return 1;
+        });
+        when(projectMapper.selectById(1L)).thenReturn(project(1L, 0));
+        when(projectFieldService.toVO(1L)).thenReturn(List.of());
+
+        service.create(request(0));
+
+        ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
+        verify(projectMapper).insert(captor.capture());
+        assertThat(captor.getValue().getPublicityDays()).isEqualTo(5);
+        assertThat(captor.getValue().getNeedPublicity()).isEqualTo(1);
+    }
+
+    @Test
+    void createAndUpdateValidatePublicityConfig() {
+        ProjectSaveRequest badDays = request(0);
+        badDays.setPublicityDays(16);
+        assertThatThrownBy(() -> service.create(badDays))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("1-15");
+
+        ProjectSaveRequest badZero = request(0);
+        badZero.setPublicityDays(0);
+        assertThatThrownBy(() -> service.create(badZero))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("1-15");
+
+        ProjectSaveRequest badNeed = request(0);
+        badNeed.setNeedPublicity(2);
+        assertThatThrownBy(() -> service.create(badNeed))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("0 或 1");
+
+        Project project = project(1L, 0);
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        when(projectFieldService.toVO(1L)).thenReturn(List.of());
+        ProjectSaveRequest update = request(1);
+        update.setPublicityDays(3);
+        update.setNeedPublicity(0);
+        ProjectVO result = service.update(1L, update);
+        assertThat(result.getPublicityDays()).isEqualTo(3);
+        assertThat(result.getNeedPublicity()).isZero();
+    }
+
+    @Test
+    void copyKeepsPublicityConfig() {
+        Project source = project(1L, 1);
+        source.setPublicityDays(4);
+        source.setNeedPublicity(0);
+        when(projectMapper.selectById(1L)).thenReturn(source);
+        when(projectMapper.insert(any())).thenAnswer(inv -> {
+            Project project = inv.getArgument(0);
+            project.setId(2L);
+            return 1;
+        });
+        when(quotaMapper.selectList(any())).thenReturn(List.of());
+        when(projectMapper.selectById(2L)).thenReturn(project(2L, 0));
+        when(projectFieldService.toVO(2L)).thenReturn(List.of());
+
+        ProjectCopyRequest request = new ProjectCopyRequest();
+        request.setName("复制项目");
+        request.setApplyStart(LocalDateTime.now().plusDays(1));
+        request.setApplyEnd(LocalDateTime.now().plusDays(10));
+        service.copy(1L, request);
+
+        ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
+        verify(projectMapper).insert(captor.capture());
+        assertThat(captor.getValue().getPublicityDays()).isEqualTo(4);
+        assertThat(captor.getValue().getNeedPublicity()).isZero();
     }
 
     @Test

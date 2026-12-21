@@ -93,6 +93,8 @@ CREATE TABLE `project`
     `status`       TINYINT         NOT NULL DEFAULT 0 COMMENT '0未开始 1申请中 2评议中 3公示中 4已结束',
     `project_type` TINYINT         NOT NULL DEFAULT 0 COMMENT '项目类型：0奖学金 1建档',
     `require_poverty` TINYINT      NOT NULL DEFAULT 0 COMMENT '是否要求已建档：1励志奖学金 0其他',
+    `publicity_days`   INT          NOT NULL DEFAULT 5 COMMENT '公示工作日数：1-15，默认5（CR-2026-013）',
+    `need_publicity`   TINYINT      NOT NULL DEFAULT 1 COMMENT '是否需要公示：1需要 0不需要（审核通过直接生效）',
     `created_at`   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `deleted`      TINYINT         NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删除 1已删除',
     PRIMARY KEY (`id`),

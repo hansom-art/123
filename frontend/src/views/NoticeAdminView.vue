@@ -71,7 +71,12 @@
     <el-form label-width="110px">
       <el-form-item label="评审项目" required>
         <el-select v-model="createForm.projectId" placeholder="请选择项目" class="full">
-          <el-option v-for="item in projects" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option
+            v-for="item in projects"
+            :key="item.id"
+            :label="item.needPublicity === 0 ? `${item.name}（不公示）` : item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="开始日期">
@@ -84,10 +89,22 @@
         />
       </el-form-item>
     </el-form>
-    <div class="hint">结束后日期自动按 5 个工作日计算；发起后项目内全部「已通过」申请转为「公示中」。</div>
+    <div v-if="selectedCreateProject && selectedCreateProject.needPublicity === 0" class="hint danger">
+      该项目设置为不需要公示，审核通过后直接生效，不能发起公示。
+    </div>
+    <div v-else class="hint">
+      结束后日期自动按 {{ selectedCreateProject?.publicityDays || 5 }} 个工作日计算；发起后项目内全部「已通过」申请转为「公示中」。
+    </div>
     <template #footer>
       <el-button @click="createVisible = false">取消</el-button>
-      <el-button type="primary" :loading="creating" @click="handleCreate">确认发起</el-button>
+      <el-button
+        type="primary"
+        :loading="creating"
+        :disabled="!createForm.projectId || (selectedCreateProject && selectedCreateProject.needPublicity === 0)"
+        @click="handleCreate"
+      >
+        确认发起
+      </el-button>
     </template>
   </el-dialog>
 
@@ -155,7 +172,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { listProjects } from '@/api/project'
 import { closeNotice, createNotice, exportNotice, listNotices } from '@/api/notice'
 import { handleObjection, listObjections } from '@/api/objection'
@@ -174,6 +191,9 @@ const objectionStatus = ref(null)
 const createVisible = ref(false)
 const creating = ref(false)
 const createForm = reactive({ projectId: null, startDate: null })
+const selectedCreateProject = computed(() =>
+  projects.value.find((item) => item.id === createForm.projectId) || null
+)
 
 const detailVisible = ref(false)
 const detail = ref(null)
@@ -251,6 +271,10 @@ function resetCreate() {
 async function handleCreate() {
   if (!createForm.projectId) {
     ElMessage.warning('请选择评审项目')
+    return
+  }
+  if (selectedCreateProject.value && selectedCreateProject.value.needPublicity === 0) {
+    ElMessage.warning('该项目不需要公示')
     return
   }
   creating.value = true
