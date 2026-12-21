@@ -1,6 +1,10 @@
 <template>
   <el-card shadow="never" class="page-card">
-    <div class="toolbar">
+    <PageHeader
+      title="申请查询"
+      description="辅导员：审核本系申请；管理员：查看全院申请并按项目导出"
+    />
+    <FilterBar class="toolbar">
       <el-select v-model="query.projectId" placeholder="全部项目" clearable class="filter-wide">
         <el-option v-for="item in projects" :key="item.id" :label="item.name" :value="item.id" />
       </el-select>
@@ -38,12 +42,20 @@
           批量驳回
         </el-button>
       </template>
-    </div>
+    </FilterBar>
 
+    <SkeletonTable v-if="loading && records.length === 0" :rows="6" :columns="8" />
+    <EmptyState
+      v-else-if="!loading && records.length === 0"
+      title="没有符合条件的申请"
+      description="当前筛选条件下没有申请记录，可调整条件或清空筛选后重试"
+      action-text="清空筛选"
+      @action="handleReset"
+    />
     <el-table
+      v-else
       :data="records"
       v-loading="loading"
-      empty-text="没有符合条件的申请"
       @selection-change="handleSelectionChange"
     >
       <el-table-column v-if="role === 2" type="selection" width="46" :selectable="canSelect" />
@@ -231,6 +243,10 @@ import {
 } from '@/api/application'
 import { APPLICATION_STATUS_OPTIONS, applicationStatusType } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
+import PageHeader from '@/components/PageHeader.vue'
+import FilterBar from '@/components/FilterBar.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SkeletonTable from '@/components/SkeletonTable.vue'
 
 const userStore = useUserStore()
 const { role } = storeToRefs(userStore)

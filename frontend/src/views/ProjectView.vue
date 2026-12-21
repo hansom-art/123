@@ -1,13 +1,14 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
-    <div class="toolbar">
+    <PageHeader title="评审项目" description="管理员维护项目与申请表单；未开始状态可编辑，申请中冻结字段" />
+    <FilterBar class="toolbar">
       <el-select v-model="filterStatus" placeholder="全部状态" clearable class="filter" @change="load">
         <el-option v-for="item in PROJECT_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
       <el-button @click="load">刷新</el-button>
       <div class="spacer" />
       <el-button type="primary" @click="openCreate">新建项目</el-button>
-    </div>
+    </FilterBar>
 
     <el-table :data="projects" v-loading="loading">
       <el-table-column prop="name" label="项目名称" min-width="220" show-overflow-tooltip />
@@ -173,6 +174,8 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { copyProject, createProject, listProjects, updateProject } from '@/api/project'
 import { PROJECT_STATUS_OPTIONS, projectStatusType } from '@/utils/dict'
 import { formatDate } from '@/utils/format'
+import PageHeader from '@/components/PageHeader.vue'
+import FilterBar from '@/components/FilterBar.vue'
 
 const projects = ref([])
 const loading = ref(false)

@@ -1,5 +1,6 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
+    <PageHeader title="我的申请" description="在申请期内提交、修改、撤回申请；被驳回后可修改重提" />
     <div class="toolbar">
       <span class="muted">同一项目仅保留一条有效申请，撤回或驳回后可重新提交</span>
       <div class="spacer" />
@@ -24,7 +25,7 @@
       title="尚未通过家庭经济困难认定（建档）；申请国家励志奖学金前，需要先完成建档并公示结束。"
     />
 
-    <el-table :data="mine" v-loading="loading" empty-text="还没有提交过申请">
+    <el-table v-if="loading || mine.length" :data="mine" v-loading="loading">
       <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
@@ -86,6 +87,13 @@
         </template>
       </el-table-column>
     </el-table>
+    <EmptyState
+      v-else
+      title="还没有提交过申请"
+      description="查看处于申请期的项目并提交材料与申请理由"
+      action-text="提交申请"
+      @action="openCreate"
+    />
   </el-card>
 
   <el-dialog v-model="dialogVisible" :title="form.id ? '修改申请' : '提交申请'" width="560px" @closed="resetForm">
@@ -195,6 +203,8 @@ import { materialBlob, materialDownloadName } from '@/utils/file'
 import { myPovertyCert } from '@/api/poverty'
 import { DIFFICULTY_OPTIONS, POVERTY_LEVEL_OPTIONS, applicationStatusType } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
+import PageHeader from '@/components/PageHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const mine = ref([])
 const projects = ref([])

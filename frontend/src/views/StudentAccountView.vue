@@ -1,8 +1,9 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
+    <PageHeader title="学生账号" description="分页查看学生账号、重置密码，管理员可按班批量停用/启用" />
     <el-alert type="info" :closable="false" show-icon class="tip" :title="scopeTip" />
 
-    <div class="toolbar">
+    <FilterBar class="toolbar">
       <el-radio-group v-model="statusTab" @change="handleStatusTabChange">
         <el-radio-button :label="0">正常学生</el-radio-button>
         <el-radio-button :label="1">已停用</el-radio-button>
@@ -26,7 +27,7 @@
       <el-button v-if="isAdmin && statusTab === 1" type="success" plain @click="openStatusDialog(0)">
         按班批量启用
       </el-button>
-    </div>
+    </FilterBar>
 
     <el-table
       :data="students"
@@ -153,6 +154,8 @@ import {
   resetUserPassword,
   updateStudentStatus
 } from '@/api/user'
+import PageHeader from '@/components/PageHeader.vue'
+import FilterBar from '@/components/FilterBar.vue'
 
 const userStore = useUserStore()
 const isAdmin = computed(() => userStore.role === 3)

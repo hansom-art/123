@@ -1,6 +1,7 @@
 ﻿<template>
   <div class="stats">
     <el-card shadow="never" class="page-card">
+      <PageHeader title="统计看板" description="按系/按班汇总申请、名额与认定分布；学生数只统计正常学生" />
       <div class="toolbar">
         <span class="label">评审项目</span>
         <el-select v-model="projectId" class="project-select" @change="load">
@@ -31,36 +32,31 @@
       />
 
       <div v-loading="loading" class="cards">
-        <div class="stat-card">
-          <div class="stat-label">申请总数</div>
-          <div class="stat-value">{{ summary.applicationTotal || 0 }}</div>
-          <div class="stat-sub">
-            已通过 {{ summary.approvedTotal || 0 }} · 公示中 {{ summary.publicizingTotal || 0 }}
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">待处理申请</div>
-          <div class="stat-value">{{ pendingTotal }}</div>
-          <div class="stat-sub">
-            已提交 {{ summary.submittedTotal || 0 }} · 待审核 {{ summary.pendingTotal || 0 }}
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">已通过</div>
-          <div class="stat-value">{{ summary.approvedTotal || 0 }}</div>
-          <div class="stat-sub">驳回 {{ summary.rejectedTotal || 0 }} · 学生 {{ summary.studentTotal || 0 }} 人</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">名额使用</div>
-          <div class="stat-value">{{ summary.quotaUsed || 0 }} / {{ summary.quotaTotal || 0 }}</div>
-          <el-progress
-            :percentage="summary.usageRate || 0"
-            :stroke-width="8"
-            :show-text="false"
-            class="stat-progress"
-          />
-          <div class="stat-sub">{{ rateText(summary.usageRate) }}</div>
-        </div>
+        <StatCard
+          label="申请总数"
+          :value="summary.applicationTotal || 0"
+          :hint="`已通过 ${summary.approvedTotal || 0} · 公示中 ${summary.publicizingTotal || 0}`"
+          tone="primary"
+        />
+        <StatCard
+          label="待处理申请"
+          :value="pendingTotal"
+          :hint="`已提交 ${summary.submittedTotal || 0} · 待审核 ${summary.pendingTotal || 0}`"
+          tone="warning"
+        />
+        <StatCard
+          label="已通过"
+          :value="summary.approvedTotal || 0"
+          :hint="`驳回 ${summary.rejectedTotal || 0} · 学生 ${summary.studentTotal || 0} 人`"
+          tone="success"
+        />
+        <StatCard
+          label="名额使用"
+          :value="`${summary.quotaUsed || 0} / ${summary.quotaTotal || 0}`"
+          :hint="rateText(summary.usageRate)"
+          :progress="summary.usageRate || 0"
+          tone="primary"
+        />
       </div>
 
       <div class="section-title">
@@ -133,6 +129,8 @@ import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
 import { listProjects } from '@/api/project'
 import { getDashboard } from '@/api/stats'
+import PageHeader from '@/components/PageHeader.vue'
+import StatCard from '@/components/StatCard.vue'
 
 const { role } = storeToRefs(useUserStore())
 
