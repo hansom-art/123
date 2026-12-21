@@ -31,7 +31,8 @@
       </el-header>
 
       <el-main class="main">
-        <router-view />
+        <!-- 强制改密期间不渲染子页面，避免子页面挂载后调用业务接口触发 403 -->
+        <router-view v-if="!forced" />
       </el-main>
     </el-container>
 

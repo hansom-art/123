@@ -64,6 +64,12 @@ request.interceptors.response.use(
     }
 
     const msg = (data && data.msg) || error.message || '网络异常，请稍后重试'
+    // 强制改密期间残留的业务请求由后端以 403 拦截，静默处理，避免打断改密弹窗
+    if (status === 403 && msg === '首次登录请先修改初始密码') {
+      const silentError = new Error(msg)
+      silentError.silent = true
+      return Promise.reject(silentError)
+    }
     return Promise.reject(new Error(msg))
   }
 )

@@ -117,6 +117,11 @@ router.beforeEach((to) => {
   const user = readUser()
   const role = user ? user.role : null
 
+  // 首次登录 / 密码被重置后必须先在首页完成改密，避免直接改地址进入业务页面
+  if (user && user.mustChangePassword && to.path !== '/home') {
+    return { path: '/home' }
+  }
+
   if (Array.isArray(to.meta.roles)) {
     if (role === null || !to.meta.roles.includes(role)) {
       return { path: '/home' }
