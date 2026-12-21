@@ -136,25 +136,73 @@
       </el-form-item>
       <el-form-item label="申请表单">
         <div class="field-config">
-          <div v-for="(field, index) in form.fields" :key="field.code || index" class="field-row">
-            <el-input
-              v-if="!field.builtin"
-              v-model="field.label"
-              placeholder="字段名称"
-              maxlength="50"
-              class="field-label"
-            />
-            <span v-else class="field-label builtin">{{ field.label }}</span>
-            <el-select v-if="!field.builtin" v-model="field.type" class="field-type">
-              <el-option label="文本" value="text" />
-              <el-option label="数字" value="number" />
-            </el-select>
-            <el-select v-model="field.mode" class="field-mode" :disabled="isFieldLocked(field)">
-              <el-option label="隐藏" :value="0" />
-              <el-option label="选填" :value="1" />
-              <el-option label="必填" :value="2" />
-            </el-select>
-            <el-button v-if="!field.builtin" link type="danger" @click="removeField(index)">删除</el-button>
+          <div v-for="(field, index) in form.fields" :key="field.code || index" class="field-item">
+            <div class="field-row">
+              <el-input
+                v-if="!field.builtin"
+                v-model="field.label"
+                placeholder="字段名称"
+                maxlength="30"
+                class="field-label"
+              />
+              <span v-else class="field-label builtin">{{ field.label }}</span>
+              <el-select
+                v-if="!field.builtin"
+                v-model="field.type"
+                class="field-type"
+                @change="handleFieldTypeChange(field)"
+              >
+                <el-option label="单行文本" value="text" />
+                <el-option label="多行文本" value="textarea" />
+                <el-option label="数字" value="number" />
+                <el-option label="日期" value="date" />
+                <el-option label="下拉选择" value="select" />
+              </el-select>
+              <el-select v-model="field.mode" class="field-mode" :disabled="isFieldLocked(field)">
+                <el-option label="隐藏" :value="0" />
+                <el-option label="选填" :value="1" />
+                <el-option label="必填" :value="2" />
+              </el-select>
+              <el-button
+                link
+                type="primary"
+                :disabled="index === 0"
+                :aria-label="`上移${field.label || '字段'}`"
+                @click="moveField(index, -1)"
+              >
+                上移
+              </el-button>
+              <el-button
+                link
+                type="primary"
+                :disabled="index === form.fields.length - 1"
+                :aria-label="`下移${field.label || '字段'}`"
+                @click="moveField(index, 1)"
+              >
+                下移
+              </el-button>
+              <el-button v-if="!field.builtin" link type="danger" @click="removeField(index)">删除</el-button>
+            </div>
+            <div v-if="!field.builtin && field.type === 'select'" class="options-editor">
+              <div class="options-head">下拉选项（1–20 项，每项不超过 30 字）</div>
+              <div v-for="(opt, optIndex) in field.options || []" :key="optIndex" class="option-row">
+                <el-input
+                  v-model="field.options[optIndex]"
+                  maxlength="30"
+                  placeholder="选项内容"
+                  class="option-input"
+                />
+                <el-button link type="danger" @click="removeOption(field, optIndex)">删除</el-button>
+              </div>
+              <el-button
+                link
+                type="primary"
+                :disabled="(field.options || []).length >= 20"
+                @click="addOption(field)"
+              >
+                + 添加选项
+              </el-button>
+            </div>
           </div>
           <el-button link type="primary" @click="addCustomField">+ 添加自定义字段</el-button>
           <div class="hint">
@@ -216,11 +264,11 @@ const form = reactive({
 })
 
 const BUILTIN_FIELDS = [
-  { code: 'reason', label: '申请理由', type: 'text', mode: 2, builtin: 1 },
-  { code: 'gpa', label: '绩点', type: 'number', mode: 0, builtin: 1 },
-  { code: 'rank', label: '班级排名', type: 'number', mode: 0, builtin: 1 },
-  { code: 'difficulty', label: '困难等级', type: 'text', mode: 0, builtin: 1 },
-  { code: 'material', label: '证明材料', type: 'file', mode: 0, builtin: 1 }
+  { code: 'reason', label: '申请理由', type: 'text', mode: 2, builtin: 1, options: [] },
+  { code: 'gpa', label: '绩点', type: 'number', mode: 0, builtin: 1, options: [] },
+  { code: 'rank', label: '班级排名', type: 'number', mode: 0, builtin: 1, options: [] },
+  { code: 'difficulty', label: '困难等级', type: 'text', mode: 0, builtin: 1, options: [] },
+  { code: 'material', label: '证明材料', type: 'file', mode: 0, builtin: 1, options: [] }
 ]
 
 function defaultFields() {
@@ -238,11 +286,34 @@ function isFieldLocked(field) {
 }
 
 function addCustomField() {
-  form.fields.push({ code: null, label: '', type: 'text', mode: 1, builtin: 0 })
+  form.fields.push({ code: null, label: '', type: 'text', mode: 1, builtin: 0, options: [] })
 }
 
 function removeField(index) {
   form.fields.splice(index, 1)
+}
+
+function moveField(index, delta) {
+  const target = index + delta
+  if (target < 0 || target >= form.fields.length) return
+  const [item] = form.fields.splice(index, 1)
+  form.fields.splice(target, 0, item)
+}
+
+function handleFieldTypeChange(field) {
+  if (field.type === 'select' && !Array.isArray(field.options)) {
+    field.options = []
+  }
+}
+
+function addOption(field) {
+  if (!Array.isArray(field.options)) field.options = []
+  if (field.options.length >= 20) return
+  field.options.push('')
+}
+
+function removeOption(field, index) {
+  if (Array.isArray(field.options)) field.options.splice(index, 1)
 }
 
 // 建档项目自己不需要先建档；同时把等级/材料的必填规则同步到字段配置
@@ -327,7 +398,7 @@ function openEdit(row) {
   form.projectType = row.projectType ?? 0
   form.requirePoverty = row.requirePoverty ?? 0
   form.fields = row.fields && row.fields.length
-    ? row.fields.map((field) => ({ ...field }))
+    ? row.fields.map((field) => ({ ...field, options: Array.isArray(field.options) ? [...field.options] : [] }))
     : defaultFields()
   originalStatus.value = row.status
   dialogVisible.value = true
@@ -341,9 +412,40 @@ async function handleSave() {
     return
   }
 
-  if (form.fields.some((field) => !field.builtin && !field.label.trim())) {
-    ElMessage.warning('请填写自定义字段名称')
-    return
+  for (const field of form.fields) {
+    if (field.builtin) continue
+    const label = (field.label || '').trim()
+    if (!label) {
+      ElMessage.warning('请填写自定义字段名称')
+      return
+    }
+    if (label.length > 30) {
+      ElMessage.warning('字段名称不能超过 30 个字符')
+      return
+    }
+    if (field.type === 'select') {
+      const options = (field.options || []).map((opt) => (opt || '').trim())
+      if (options.length < 1) {
+        ElMessage.warning(`下拉字段「${label}」至少需要 1 个选项`)
+        return
+      }
+      if (options.length > 20) {
+        ElMessage.warning(`下拉字段「${label}」最多 20 个选项`)
+        return
+      }
+      if (options.some((opt) => !opt)) {
+        ElMessage.warning(`下拉字段「${label}」的选项不能为空`)
+        return
+      }
+      if (options.some((opt) => opt.length > 30)) {
+        ElMessage.warning(`下拉字段「${label}」的选项不能超过 30 个字符`)
+        return
+      }
+      if (new Set(options).size !== options.length) {
+        ElMessage.warning(`下拉字段「${label}」的选项重复`)
+        return
+      }
+    }
   }
 
   const payload = {
@@ -358,9 +460,10 @@ async function handleSave() {
     requirePoverty: form.requirePoverty,
     fields: form.fields.map((field) => ({
       code: field.code || undefined,
-      label: field.label,
+      label: (field.label || '').trim(),
       type: field.type,
-      mode: field.mode
+      mode: field.mode,
+      options: field.type === 'select' ? (field.options || []).map((opt) => (opt || '').trim()) : undefined
     }))
   }
 
@@ -533,6 +636,42 @@ async function changeStatus(row, status) {
 
 .field-mode {
   width: 100px;
+}
+
+.field-item {
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid var(--app-border-light);
+  border-radius: var(--app-radius-s);
+  background: var(--app-surface);
+}
+
+.field-item .field-row {
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.options-editor {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--app-border);
+}
+
+.options-head {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--app-text-3);
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.option-input {
+  max-width: 280px;
 }
 
 .full {

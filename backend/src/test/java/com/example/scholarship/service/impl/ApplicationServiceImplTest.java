@@ -8,6 +8,7 @@ import com.example.scholarship.dto.ApplicationUpdateRequest;
 import com.example.scholarship.dto.ApplicationVO;
 import com.example.scholarship.entity.Application;
 import com.example.scholarship.entity.Project;
+import com.example.scholarship.entity.ProjectField;
 import com.example.scholarship.entity.Quota;
 import com.example.scholarship.entity.User;
 import com.example.scholarship.mapper.ApplicationMapper;
@@ -337,6 +338,55 @@ class ApplicationServiceImplTest {
         assertThatThrownBy(() -> service.submit(submitRequest(null)))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("请填写申请理由");
+    }
+
+    @Test
+    void submitRejectsInvalidCustomFieldValues() {
+        UserContext.set(new UserContext.LoginUser(10L, "student", "学生", Roles.STUDENT));
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        when(applicationMapper.selectCount(any())).thenReturn(0L);
+        when(applicationMapper.insert(any())).thenAnswer(inv -> {
+            Application app = inv.getArgument(0);
+            app.setId(100L);
+            return 1;
+        });
+        when(applicationMapper.selectById(100L)).thenReturn(application(100L, 0));
+
+        Map<String, ProjectField> config = new java.util.LinkedHashMap<>();
+        config.put("c_sel", customField("c_sel", "政治面貌", "select", "[\"群众\",\"共青团员\"]"));
+        when(projectFieldService.map(1L)).thenReturn(config);
+        assertThatThrownBy(() -> service.submit(submitRequestWithExtra("理由", Map.of("c_sel", "未知"))))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("必须从选项中选择");
+
+        config.clear();
+        config.put("c_date", customField("c_date", "申请日期", "date", null));
+        when(projectFieldService.map(1L)).thenReturn(config);
+        assertThatThrownBy(() -> service.submit(submitRequestWithExtra("理由", Map.of("c_date", "2026-13-40"))))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("必须是合法日期");
+
+        ApplicationVO ok = service.submit(submitRequestWithExtra("理由", Map.of("c_date", "2026-12-21")));
+        assertThat(ok.getId()).isEqualTo(100L);
+    }
+
+    private static ProjectField customField(String code, String label, String type, String optionsJson) {
+        ProjectField field = new ProjectField();
+        field.setProjectId(1L);
+        field.setFieldCode(code);
+        field.setFieldLabel(label);
+        field.setFieldType(type);
+        field.setOptionsJson(optionsJson);
+        field.setMode(2);
+        field.setBuiltin(0);
+        field.setSortNo(10);
+        return field;
+    }
+
+    private static ApplicationSubmitRequest submitRequestWithExtra(String reason, Map<String, String> extra) {
+        ApplicationSubmitRequest request = submitRequest(reason);
+        request.setExtraFields(extra);
+        return request;
     }
 
     @Test

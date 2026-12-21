@@ -8,10 +8,12 @@ public class ProjectFieldRequest {
 
     private String code;
     private String label;
-    /** text / number（只对自定义字段生效） */
+    /** text / textarea / number / date / select（只对自定义字段生效） */
     private String type;
     /** 0 隐藏 / 1 选填 / 2 必填 */
     private Integer mode;
+    /** select 下拉选项（1–20 个，非空且不重复，每个 ≤30 字）；其它类型忽略 */
+    private java.util.List<String> options;
 
     public String getCode() {
         return code;
@@ -43,5 +45,13 @@ public class ProjectFieldRequest {
 
     public void setMode(Integer mode) {
         this.mode = mode;
+    }
+
+    public java.util.List<String> getOptions() {
+        return options;
+    }
+
+    public void setOptions(java.util.List<String> options) {
+        this.options = options;
     }
 }

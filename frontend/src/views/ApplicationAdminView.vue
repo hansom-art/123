@@ -146,7 +146,7 @@
         :key="item.code"
         :label="item.label"
       >
-        {{ item.value }}
+        <span class="form-value">{{ item.value }}</span>
       </el-descriptions-item>
       <el-descriptions-item label="证明材料" :span="2">
         <template v-if="detail.materialPaths && detail.materialPaths.length">
@@ -618,5 +618,10 @@ async function handleReject() {
 .pager {
   margin-top: 16px;
   justify-content: flex-end;
+}
+
+.form-value {
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

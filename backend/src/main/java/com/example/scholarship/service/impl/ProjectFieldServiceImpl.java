@@ -7,6 +7,8 @@ import com.example.scholarship.dto.ProjectFieldVO;
 import com.example.scholarship.entity.ProjectField;
 import com.example.scholarship.mapper.ProjectFieldMapper;
 import com.example.scholarship.service.ProjectFieldService;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -39,10 +41,16 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
         BUILTIN.put("material", new String[]{"证明材料", "file"});
     }
 
-    private final ProjectFieldMapper projectFieldMapper;
+    private static final Set<String> CUSTOM_TYPES = Set.of("text", "textarea", "number", "date", "select");
+    private static final int MAX_OPTIONS = 20;
+    private static final int MAX_OPTION_LENGTH = 30;
 
-    public ProjectFieldServiceImpl(ProjectFieldMapper projectFieldMapper) {
+    private final ProjectFieldMapper projectFieldMapper;
+    private final ObjectMapper objectMapper;
+
+    public ProjectFieldServiceImpl(ProjectFieldMapper projectFieldMapper, ObjectMapper objectMapper) {
         this.projectFieldMapper = projectFieldMapper;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -75,8 +83,23 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
             vo.setMode(field.getMode());
             vo.setBuiltin(field.getBuiltin());
             vo.setSortNo(field.getSortNo());
+            vo.setOptions(parseOptions(field.getOptionsJson()));
             return vo;
         }).toList();
+    }
+
+    /** 解析 options_json；为空或非法时返回空列表，兼容历史数据 */
+    public List<String> parseOptions(String optionsJson) {
+        if (!StringUtils.hasText(optionsJson)) {
+            return List.of();
+        }
+        try {
+            List<String> list = objectMapper.readValue(optionsJson, new TypeReference<List<String>>() {
+            });
+            return list == null ? List.of() : list;
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 
     @Override
@@ -101,6 +124,7 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
 
             String label;
             String type;
+            String optionsJson = null;
             if (builtin) {
                 label = BUILTIN.get(code)[0];
                 type = BUILTIN.get(code)[1];
@@ -109,15 +133,21 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
                 if (!StringUtils.hasText(label)) {
                     throw new BizException("自定义字段名称不能为空");
                 }
-                if (label.length() > 50) {
-                    throw new BizException("字段名称不能超过 50 个字符");
+                if (label.length() > 30) {
+                    throw new BizException("字段名称不能超过 30 个字符");
                 }
                 type = request.getType() == null ? "text" : request.getType().trim();
-                if (!"text".equals(type) && !"number".equals(type)) {
-                    throw new BizException("自定义字段类型只能是 text 或 number");
+                if (!CUSTOM_TYPES.contains(type)) {
+                    throw new BizException("自定义字段类型只能是 text / textarea / number / date / select");
+                }
+                if ("select".equals(type)) {
+                    optionsJson = validateAndSerializeOptions(label, request.getOptions());
                 }
                 if (StringUtils.hasText(code)) {
                     // 编辑已有自定义字段：保留原编码，避免已有申请值失联
+                    if (!code.matches("[A-Za-z0-9_]+")) {
+                        throw new BizException("字段编码只能包含字母、数字和下划线");
+                    }
                     if (!code.startsWith("c_")) {
                         throw new BizException("自定义字段编码不合法");
                     }
@@ -150,6 +180,7 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
             field.setFieldType(type);
             field.setMode(mode);
             field.setBuiltin(builtin ? 1 : 0);
+            field.setOptionsJson(optionsJson);
             field.setSortNo(sort);
             sort += 10;
             toSave.add(field);
@@ -176,8 +207,39 @@ public class ProjectFieldServiceImpl implements ProjectFieldService {
             copy.setFieldType(field.getFieldType());
             copy.setMode(field.getMode());
             copy.setBuiltin(field.getBuiltin());
+            copy.setOptionsJson(field.getOptionsJson());
             copy.setSortNo(field.getSortNo());
             projectFieldMapper.insert(copy);
+        }
+    }
+
+    /** 校验 select 选项：1–20 个、非空、不重复、每个 ≤30 字；返回 JSON 数组 */
+    private String validateAndSerializeOptions(String label, List<String> input) {
+        if (input == null || input.isEmpty()) {
+            throw new BizException("下拉字段「" + label + "」至少需要 1 个选项");
+        }
+        if (input.size() > MAX_OPTIONS) {
+            throw new BizException("下拉字段「" + label + "」最多 20 个选项");
+        }
+        List<String> options = new ArrayList<>();
+        Set<String> seenOptions = new HashSet<>();
+        for (String raw : input) {
+            String option = raw == null ? "" : raw.trim();
+            if (!StringUtils.hasText(option)) {
+                throw new BizException("下拉字段「" + label + "」的选项不能为空");
+            }
+            if (option.length() > MAX_OPTION_LENGTH) {
+                throw new BizException("下拉字段「" + label + "」的选项不能超过 30 个字符");
+            }
+            if (!seenOptions.add(option)) {
+                throw new BizException("下拉字段「" + label + "」的选项重复：" + option);
+            }
+            options.add(option);
+        }
+        try {
+            return objectMapper.writeValueAsString(options);
+        } catch (Exception e) {
+            throw new BizException("下拉选项保存失败，请重试");
         }
     }
 

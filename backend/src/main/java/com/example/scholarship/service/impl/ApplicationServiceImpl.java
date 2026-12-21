@@ -14,6 +14,7 @@ import com.example.scholarship.dto.ApplicationVO;
 import com.example.scholarship.dto.BatchReviewRequest;
 import com.example.scholarship.dto.BatchReviewVO;
 import com.example.scholarship.dto.FormValueVO;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.example.scholarship.entity.Application;
 import com.example.scholarship.entity.PovertyCert;
@@ -42,8 +43,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -772,21 +775,49 @@ public class ApplicationServiceImpl implements ApplicationService {
                 } catch (NumberFormatException e) {
                     throw new BizException("「" + field.getFieldLabel() + "」必须是数字");
                 }
+            } else if ("date".equals(field.getFieldType())) {
+                if (!value.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    throw new BizException("「" + field.getFieldLabel() + "」必须是合法日期（yyyy-MM-dd）");
+                }
+                try {
+                    LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+                } catch (DateTimeParseException e) {
+                    throw new BizException("「" + field.getFieldLabel() + "」必须是合法日期（yyyy-MM-dd）");
+                }
+            } else if ("select".equals(field.getFieldType())) {
+                List<String> options = parseOptions(field.getOptionsJson());
+                if (!options.contains(value)) {
+                    throw new BizException("「" + field.getFieldLabel() + "」必须从选项中选择");
+                }
             }
             if (value.length() > 200) {
                 throw new BizException("「" + field.getFieldLabel() + "」不能超过 200 个字符");
             }
             values.put(field.getFieldCode(), value);
-        }
-        if (values.isEmpty()) {
+            }
+            if (values.isEmpty()) {
             return null;
-        }
-        try {
+            }
+            try {
             return objectMapper.writeValueAsString(values);
-        } catch (Exception e) {
+            } catch (Exception e) {
             throw new BizException("自定义字段保存失败，请重试");
-        }
-    }
+            }
+            }
+
+            /** 解析下拉字段的 options_json；为空或非法时返回空列表（历史数据兼容） */
+            private List<String> parseOptions(String optionsJson) {
+            if (!StringUtils.hasText(optionsJson)) {
+            return List.of();
+            }
+            try {
+            List<String> list = objectMapper.readValue(optionsJson, new TypeReference<List<String>>() {
+            });
+            return list == null ? List.of() : list;
+            } catch (Exception e) {
+            return List.of();
+            }
+            }
 
     /** 详情展示：按字段顺序拼出「名称 + 值」，隐藏字段不展示 */
     private List<FormValueVO> buildFormValues(Application application, Project project) {

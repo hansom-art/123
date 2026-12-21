@@ -31,6 +31,10 @@ public class ProjectField {
     @TableField("field_type")
     private String fieldType;
 
+    /** select 下拉选项 JSON 数组；其它类型为空（CR-2026-012） */
+    @TableField("options_json")
+    private String optionsJson;
+
     /** 0 隐藏 / 1 选填 / 2 必填 */
     private Integer mode;
 
@@ -84,6 +88,14 @@ public class ProjectField {
 
     public void setFieldType(String fieldType) {
         this.fieldType = fieldType;
+    }
+
+    public String getOptionsJson() {
+        return optionsJson;
+    }
+
+    public void setOptionsJson(String optionsJson) {
+        this.optionsJson = optionsJson;
     }
 
     public Integer getMode() {

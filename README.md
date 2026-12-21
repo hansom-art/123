@@ -36,8 +36,9 @@
 | 账号密码 | 本人改密、首次登录强制改密、管理员/辅导员重置密码、按班批量重置、按班批量停用/启用、学生账号独立页、看板学生数排除停用 | **已完成，待验收**（49 接口 / 12 表 / 13 页面） |
 | 站内消息 | CR-2026-010：notification 表 + 6 类事件通知 + 顶栏铃铛 + 消息中心页 | **已完成，待验收**（当时 53 接口 / 13 表 / 14 页面） |
 | 导出与打印 | CR-2026-011：按筛选导出、公示名单导出、审批表打印页、材料 ZIP 打包 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
+| 表单配置增强 | CR-2026-012：表单字段支持 text/textarea/number/date/select、options_json、上移/下移排序、extra_json 后端校验 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
 
-> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.10，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
+> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.11，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
 >
 > 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印，共 55 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）**。
 > 2026-12-02 删除评议（用户决策）：删除 `review` 表、评议小组/打分/完成评议 7 个接口、2 个页面、`role=1`、`is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消；新增 `project.project_type`（0 奖学金 / 1 建档）与 `application.final_level`（老师录入 A/B/C）；建档流程改为 `0→2→4/5→3→4`，公示结束按 `final_level` 写认定。
@@ -49,6 +50,7 @@
 > 2026-12-21 看板口径（CR-2026-009）：看板「学生数」只统计 `role=0` 且 `status != 1` 的正常学生，停用后的历史申请、已通过数、状态分布、名额与认定仍按原口径计入；接口/页面/表数不变。
 > 2026-12-21 站内消息（CR-2026-010）：新增 `notification` 表与 4 个消息接口（列表/未读数/单条已读/全部已读），6 类业务事件自动通知，顶栏铃铛 + `/notifications` 消息中心；接口 49 → 53，表 12 → 13，页面 13 → 14。
 > 2026-12-21 导出与打印（CR-2026-011）：申请导出支持 `status`/`className` 筛选并带日期文件名；新增公示名单导出 `GET /api/notices/{id}/export`、材料 ZIP `GET /api/applications/{id}/materials/zip`、审批表打印页 `/print/application/:id`；接口 53 → 55，页面 14 → 15，表数不变。
+> 2026-12-21 表单配置增强（CR-2026-012）：`project_field` 新增 `options_json`；自定义字段类型 text/textarea/number/date/select，下拉选项 1–20 项校验，字段上移/下移排序；提交/修改申请时后端校验 extra_json 的必填、数字、日期、选项与长度；接口/页面/表数不变。
 > 2026-11-23 追加：① 补 `PUT /api/applications/{id}/review-done`（单份完成评议 1→2）；② 测试账号统一为**学号登录**、班级名统一为 `计算机24-x`。
 > 2026-11-25 阶段 5-A：`user.is_leader`、`project.need_review`、`project.require_poverty` 三列；新增「评议小组」接口与页面、辅导员「开始审核」0→2、完成评议限组长。
 > 2026-11-25 阶段 5-B：第 10 张表 `poverty_cert`（认定结果）；建档复用 `application`（建档项目 `need_review=1`）；材料上传 `POST /api/files` 与鉴权下载；励志奖学金提交时校验「建档通过」并自动回填等级；建档审核不占名额，公示结束写认定结果。
@@ -284,11 +286,11 @@ npm run dev
 | 表 | 字段 | 说明 |
 | --- | --- | --- |
 | `notification` | user_id / type / title / content / biz_type / biz_id / read_flag(0未读 1已读) | 站内消息（CR-2026-010）；每条只属于一个用户，只能操作本人数据 |
-| `project_field` | project_id / field_code / field_label / field_type / **mode**(0隐藏 1选填 2必填) / builtin / sort_no | 每个项目自己的申请表单；内置 `reason/gpa/rank/difficulty/material`，自定义字段 code 为 `c_` 前缀 |
+| `project_field` | project_id / field_code / field_label / field_type / **options_json**(select 选项 JSON) / **mode**(0隐藏 1选填 2必填) / builtin / sort_no | 每个项目自己的申请表单；内置 `reason/gpa/rank/difficulty/material`，自定义字段 code 为 `c_` 前缀，类型支持 text/textarea/number/date/select |
 
 | 表 | 字段 | 说明 |
 | --- | --- | --- |
-| `project_field` | project_id / field_code / field_label / field_type / **mode**(0隐藏 1选填 2必填) / builtin / sort_no | 每个项目自己的申请表单；内置 `reason/gpa/rank/difficulty/material`，自定义字段 code 为 `c_` 前缀 |
+| `project_field` | project_id / field_code / field_label / field_type / **options_json**(select 选项 JSON) / **mode**(0隐藏 1选填 2必填) / builtin / sort_no | 每个项目自己的申请表单；内置 `reason/gpa/rank/difficulty/material`，自定义字段 code 为 `c_` 前缀，类型支持 text/textarea/number/date/select |
 
 > 建档项目强制：诉求等级、证明材料必填；要求已建档的项目（励志奖学金）困难等级由系统带出，不允许配置为学生填写。
 > 自定义字段值存在 `application.extra_json`（JSON），不单独建值表；需要按自定义字段检索时再拆表。
@@ -1029,7 +1031,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 机器规则预审 | **已完成，待验收** | 奖学金提交自动预审 + 手动重跑；结果仅提示；3 字段；接口 41 → 42 |
 | 名额手工下达 | **已完成，待验收** | 删除系统计算与试算；按系手填，合计必须等于总名额；接口 42 → 41 |
 | 学生管理 | **已完成，待验收** | 组织架构页内嵌：学生分页（关键词/班级/状态）、转班（只改 class_name）、停用/启用（停用后 403）、仅无历史数据可删除；接口 41 → 45 |
-| 代码测试 | **已完成（指令覆盖率 62.3%）** | JUnit 5 + Mockito + JaCoCo；17 个测试类 / 135 用例；分支 50.0%，报告见 `docs/测试覆盖率报告.md` |
+| 代码测试 | **已完成（指令覆盖率 63.2%）** | JUnit 5 + Mockito + JaCoCo；17 个测试类 / 138 用例；分支 51.6%，报告见 `docs/测试覆盖率报告.md` |
 | 用户改密 | 不做 | 学生列表已在组织架构页（CR-2026-005），但没有改密/重置入口；账号密码固定 123456，答辩需说明 |
 | 统计口径限制 | 按已登记班级 | 未在 `class_info` 登记的班级不计入；认定分布取最新学年；看板不提供导出与下钻 |
 | 自定义字段检索 | 不支持 | 值存 JSON，只能展示不能按自定义字段筛选/统计；需要时拆值表 |
@@ -1044,8 +1046,8 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 文件 | 说明 |
 | --- | --- |
 | `docs/可行性研究报告-v2.docx` | v2.1，9 章 9 表 |
-| `docs/需求规格说明书-v2.docx` | v2.10，当前需求基线 |
-| `docs/测试报告-v2.docx` | v2.6，含 135 个单元测试与覆盖率 |
+| `docs/需求规格说明书-v2.docx` | v2.11，当前需求基线 |
+| `docs/测试报告-v2.docx` | v2.6，含 138 个单元测试与覆盖率 |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |

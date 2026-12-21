@@ -7,6 +7,7 @@ import com.example.scholarship.dto.ProjectFieldRequest;
 import com.example.scholarship.dto.ProjectFieldVO;
 import com.example.scholarship.entity.ProjectField;
 import com.example.scholarship.mapper.ProjectFieldMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class ProjectFieldServiceImplTest {
     void setUp() {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
         TableInfoHelper.initTableInfo(assistant, ProjectField.class);
-        service = new ProjectFieldServiceImpl(projectFieldMapper);
+        service = new ProjectFieldServiceImpl(projectFieldMapper, new ObjectMapper());
     }
 
     @Test
@@ -91,16 +92,94 @@ class ProjectFieldServiceImplTest {
     void saveRejectsInvalidCustomField() {
         ProjectFieldRequest badType = new ProjectFieldRequest();
         badType.setLabel("字段");
-        badType.setType("date");
+        badType.setType("password");
         assertThatThrownBy(() -> service.save(1L, List.of(badType), false, false))
                 .isInstanceOf(BizException.class)
-                .hasMessageContaining("text 或 number");
+                .hasMessageContaining("text / textarea / number / date / select");
 
         ProjectFieldRequest noLabel = new ProjectFieldRequest();
         noLabel.setCode(null);
         assertThatThrownBy(() -> service.save(1L, List.of(noLabel), false, false))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("名称不能为空");
+
+        ProjectFieldRequest longLabel = new ProjectFieldRequest();
+        longLabel.setLabel("一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十多");
+        longLabel.setType("text");
+        assertThatThrownBy(() -> service.save(1L, List.of(longLabel), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("不能超过 30 个字符");
+
+        ProjectFieldRequest badCode = new ProjectFieldRequest();
+        badCode.setCode("bad-code");
+        badCode.setLabel("字段");
+        badCode.setType("text");
+        assertThatThrownBy(() -> service.save(1L, List.of(badCode), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("字母、数字和下划线");
+    }
+
+    @Test
+    void saveSelectOptionsStoredAsJsonAndRoundTrip() {
+        ProjectFieldRequest request = new ProjectFieldRequest();
+        request.setLabel("政治面貌");
+        request.setType("select");
+        request.setMode(1);
+        request.setOptions(List.of("群众", "共青团员", "中共党员"));
+
+        service.save(1L, List.of(request), false, false);
+
+        ArgumentCaptor<ProjectField> captor = ArgumentCaptor.forClass(ProjectField.class);
+        verify(projectFieldMapper).insert(captor.capture());
+        ProjectField saved = captor.getValue();
+        assertThat(saved.getFieldType()).isEqualTo("select");
+        assertThat(saved.getOptionsJson()).contains("共青团员");
+        assertThat(service.parseOptions(saved.getOptionsJson())).containsExactly("群众", "共青团员", "中共党员");
+
+        when(projectFieldMapper.selectList(any())).thenReturn(List.of(saved));
+        List<ProjectFieldVO> vos = service.toVO(1L);
+        assertThat(vos.get(0).getOptions()).containsExactly("群众", "共青团员", "中共党员");
+    }
+
+    @Test
+    void saveSelectRejectsInvalidOptions() {
+        ProjectFieldRequest empty = selectRequest(List.of());
+        assertThatThrownBy(() -> service.save(1L, List.of(empty), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("至少需要 1 个选项");
+
+        List<String> tooMany = new java.util.ArrayList<>();
+        for (int i = 0; i < 21; i++) {
+            tooMany.add("选项" + i);
+        }
+        ProjectFieldRequest many = selectRequest(tooMany);
+        assertThatThrownBy(() -> service.save(1L, List.of(many), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("最多 20 个选项");
+
+        ProjectFieldRequest blank = selectRequest(List.of("A", " "));
+        assertThatThrownBy(() -> service.save(1L, List.of(blank), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("选项不能为空");
+
+        ProjectFieldRequest duplicate = selectRequest(List.of("A", "A"));
+        assertThatThrownBy(() -> service.save(1L, List.of(duplicate), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("选项重复");
+
+        ProjectFieldRequest longOption = selectRequest(List.of("一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十多"));
+        assertThatThrownBy(() -> service.save(1L, List.of(longOption), false, false))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("选项不能超过 30 个字符");
+    }
+
+    private static ProjectFieldRequest selectRequest(List<String> options) {
+        ProjectFieldRequest request = new ProjectFieldRequest();
+        request.setLabel("下拉");
+        request.setType("select");
+        request.setMode(1);
+        request.setOptions(options);
+        return request;
     }
 
     @Test

@@ -156,7 +156,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/handoff_snapshot.py
 | 页面 | 14 个 |
 | 账号 / 学生 | 65 / 62 |
 | 种子申请 | 31 条 |
-| 需求基线 | v2.10（CR-001 至 CR-011） |
+| 需求基线 | v2.11（CR-001 至 CR-012） |
 | 待实现 | 无；AR-07 绩点/排名阈值未实现 |
 | 待重写 | 无；RePPIT 四件、可行性 v2、测试报告 v2 已完成 |
 

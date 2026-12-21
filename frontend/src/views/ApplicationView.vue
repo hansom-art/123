@@ -178,9 +178,48 @@
         :required="field.mode === 2"
       >
         <el-input
+          v-if="field.type === 'text'"
           v-model="form.extraFields[field.code]"
           maxlength="200"
-          :placeholder="field.type === 'number' ? '请输入数字' : '请输入内容'"
+          placeholder="请输入内容"
+        />
+        <el-input
+          v-else-if="field.type === 'textarea'"
+          v-model="form.extraFields[field.code]"
+          type="textarea"
+          :rows="3"
+          maxlength="200"
+          show-word-limit
+          placeholder="请输入内容"
+        />
+        <el-input-number
+          v-else-if="field.type === 'number'"
+          v-model="form.extraFields[field.code]"
+          controls-position="right"
+          class="full"
+          placeholder="请输入数字"
+        />
+        <el-date-picker
+          v-else-if="field.type === 'date'"
+          v-model="form.extraFields[field.code]"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="请选择日期"
+          class="full"
+        />
+        <el-select
+          v-else-if="field.type === 'select'"
+          v-model="form.extraFields[field.code]"
+          placeholder="请选择"
+          class="full"
+        >
+          <el-option v-for="opt in field.options || []" :key="opt" :label="opt" :value="opt" />
+        </el-select>
+        <el-input
+          v-else
+          v-model="form.extraFields[field.code]"
+          maxlength="200"
+          placeholder="请输入内容"
         />
       </el-form-item>
     </el-form>
@@ -284,6 +323,11 @@ const customFields = computed(
   () => (selectedProject.value?.fields || []).filter((item) => item.builtin === 0 && item.mode > 0)
 )
 
+function extraValueText(field) {
+  const raw = form.extraFields[field.code]
+  return raw === null || raw === undefined ? '' : String(raw).trim()
+}
+
 onMounted(async () => {
   await Promise.all([loadMine(), loadProjects(), loadCert()])
 })
@@ -362,9 +406,18 @@ async function openEdit(row) {
     // 列表不带自定义字段值，进编辑时取一次详情
     const detail = await getApplication(row.id)
     const extras = {}
+    const fieldMap = {}
+    customFields.value.forEach((field) => {
+      fieldMap[field.code] = field
+    })
     ;(detail.formValues || []).forEach((item) => {
       if (!['reason', 'gpa', 'rank', 'difficulty'].includes(item.code)) {
-        extras[item.code] = item.value
+        const field = fieldMap[item.code]
+        if (field && field.type === 'number' && item.value !== '' && !Number.isNaN(Number(item.value))) {
+          extras[item.code] = Number(item.value)
+        } else {
+          extras[item.code] = item.value
+        }
       }
     })
     form.extraFields = extras
@@ -460,20 +513,33 @@ async function handleSave() {
     return
   }
   for (const field of customFields.value) {
-    const value = (form.extraFields[field.code] || '').trim()
+    const value = extraValueText(field)
     if (field.mode === 2 && !value) {
       ElMessage.warning(`请填写「${field.label}」`)
       return
     }
-    if (value && field.type === 'number' && Number.isNaN(Number(value))) {
+    if (!value) continue
+    if (field.type === 'number' && Number.isNaN(Number(value))) {
       ElMessage.warning(`「${field.label}」必须是数字`)
+      return
+    }
+    if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      ElMessage.warning(`「${field.label}」请选择合法日期`)
+      return
+    }
+    if (field.type === 'select' && !(field.options || []).includes(value)) {
+      ElMessage.warning(`「${field.label}」请从选项中选择`)
+      return
+    }
+    if (value.length > 200) {
+      ElMessage.warning(`「${field.label}」不能超过 200 个字符`)
       return
     }
   }
 
   const extras = {}
   customFields.value.forEach((field) => {
-    const value = (form.extraFields[field.code] || '').trim()
+    const value = extraValueText(field)
     if (value) extras[field.code] = value
   })
 

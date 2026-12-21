@@ -13,6 +13,8 @@ public class ProjectFieldVO {
     private Integer mode;
     private Integer builtin;
     private Integer sortNo;
+    /** select 下拉选项；其它类型为空数组 */
+    private java.util.List<String> options;
 
     public String getCode() {
         return code;
@@ -60,5 +62,13 @@ public class ProjectFieldVO {
 
     public void setSortNo(Integer sortNo) {
         this.sortNo = sortNo;
+    }
+
+    public java.util.List<String> getOptions() {
+        return options;
+    }
+
+    public void setOptions(java.util.List<String> options) {
+        this.options = options;
     }
 }
