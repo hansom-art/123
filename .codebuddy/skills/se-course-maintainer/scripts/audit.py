@@ -17,10 +17,10 @@ from datetime import datetime
 from pathlib import Path
 
 BASELINE = {
-    "interfaces": 53,
+    "interfaces": 55,
     "controllers": 13,
     "tables": 13,
-    "pages": 14,
+    "pages": 15,
     "accounts": 65,
     "students": 62,
     "applications": 31,

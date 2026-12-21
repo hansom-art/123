@@ -259,3 +259,38 @@ body {
     overflow-x: auto;
   }
 }
+
+/* 打印通用规则：隐藏壳层与操作区，白底黑字，避免表格行被分页截断 */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .sidebar,
+  .topbar,
+  .menu-btn,
+  .el-drawer,
+  .no-print {
+    display: none !important;
+  }
+
+  .shell {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .main {
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .el-table tr,
+  table tr,
+  .section {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

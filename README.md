@@ -1,4 +1,4 @@
-# 奖助学金评审流程管理系统
+﻿# 奖助学金评审流程管理系统
 
 软件工程课程设计 · 单人开发。核心是**带公示与异议环节的评审流程**，不是信息管理系统。
 
@@ -29,16 +29,17 @@
 | 阶段 6 | 流程闭环：公示到期自动结束、辅导员批量审核、名额试算、项目复制 | **已完成，待验收**（接口 35 个） |
 | 阶段 7 | 组织架构：系 → 班 两层；辅导员管全系、管理员管全院；名额改为**按系**下达与占用 | **已完成，待验收**（45 接口 / 12 表 / 12 页面） |
 | 阶段 8 | 项目级申请表单配置：内置 5 字段 + 管理员自定义字段，建档不再要求绩点排名 | **已完成，待验收**（45 接口 / 12 表） |
-| 套餐 B | 统计看板（按系/按班）、操作日志查询页、Swagger、演示数据扩容 | **已完成，待验收**（43 接口 / 13 表 / 14 页面 / 65 账号） |
+| 套餐 B | 统计看板（按系/按班）、操作日志查询页、Swagger、演示数据扩容 | **已完成，待验收**（43 接口 / 13 表 / 15 页面 / 65 账号） |
 | 用户导入 | 管理员从 Excel 批量导学生（账号=学号，密码 123456；已存在跳过，逐行部分成功） | **已完成，待验收** |
 | 删除评议 | 删除评议小组与打分模块；建档改为老师审核并录入 A/B/C；`project.need_review` → `project_type` | **已完成，待验收**（39 接口 / 12 表 / 12 页面 / 62 学生） |
 | 学生管理 | 管理员在组织架构页分页查学生、转班、停用/启用、删除无历史数据学生 | **已完成，待验收**（45 接口 / 12 表 / 12 页面） |
 | 账号密码 | 本人改密、首次登录强制改密、管理员/辅导员重置密码、按班批量重置、按班批量停用/启用、学生账号独立页、看板学生数排除停用 | **已完成，待验收**（49 接口 / 12 表 / 13 页面） |
-| 站内消息 | CR-2026-010：notification 表 + 6 类事件通知 + 顶栏铃铛 + 消息中心页 | **已完成，待验收**（53 接口 / 13 表 / 14 页面） |
+| 站内消息 | CR-2026-010：notification 表 + 6 类事件通知 + 顶栏铃铛 + 消息中心页 | **已完成，待验收**（当时 53 接口 / 13 表 / 14 页面） |
+| 导出与打印 | CR-2026-011：按筛选导出、公示名单导出、审批表打印页、材料 ZIP 打包 | **已完成，待验收**（55 接口 / 13 表 / 15 页面） |
 
-> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.9，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
+> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.10，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
 >
-> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息，共 53 个接口 / 13 张表 / 14 个页面 / 65 个账号（62 学生）**。
+> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印，共 55 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）**。
 > 2026-12-02 删除评议（用户决策）：删除 `review` 表、评议小组/打分/完成评议 7 个接口、2 个页面、`role=1`、`is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消；新增 `project.project_type`（0 奖学金 / 1 建档）与 `application.final_level`（老师录入 A/B/C）；建档流程改为 `0→2→4/5→3→4`，公示结束按 `final_level` 写认定。
 > 2026-12-07 组织架构删除：新增 `DELETE /api/org/classes/{id}`（班内 0 学生）与 `DELETE /api/org/departments/{id}`（系下 0 班级 / 0 名额 / 0 辅导员），物理删除并释放唯一键；接口 39 → 41。
 > 2026-12-07 机器预审（CR-2026-002）：奖学金提交时自动跑规则预审，结果仅提示；新增 `POST /api/applications/{id}/auto-review`；`application` 加 3 字段；接口 41 → 42。
@@ -47,6 +48,7 @@
 > 2026-12-16 账号密码管理（CR-2026-006/007/008）：新增 `PUT /api/auth/password` 本人改密、首次登录强制改密（`user.must_change_password`）、管理员/辅导员重置密码 `PUT /api/users/{id}/password`、按班批量重置 `POST /api/users/password/reset-batch`、按班批量停用/启用 `POST /api/users/status/batch`；`user.pwd_version` 令旧 token 立即失效；新增 `/students` 学生账号页；接口 45 → 49，页面 12 → 13，表仍 12 张。
 > 2026-12-21 看板口径（CR-2026-009）：看板「学生数」只统计 `role=0` 且 `status != 1` 的正常学生，停用后的历史申请、已通过数、状态分布、名额与认定仍按原口径计入；接口/页面/表数不变。
 > 2026-12-21 站内消息（CR-2026-010）：新增 `notification` 表与 4 个消息接口（列表/未读数/单条已读/全部已读），6 类业务事件自动通知，顶栏铃铛 + `/notifications` 消息中心；接口 49 → 53，表 12 → 13，页面 13 → 14。
+> 2026-12-21 导出与打印（CR-2026-011）：申请导出支持 `status`/`className` 筛选并带日期文件名；新增公示名单导出 `GET /api/notices/{id}/export`、材料 ZIP `GET /api/applications/{id}/materials/zip`、审批表打印页 `/print/application/:id`；接口 53 → 55，页面 14 → 15，表数不变。
 > 2026-11-23 追加：① 补 `PUT /api/applications/{id}/review-done`（单份完成评议 1→2）；② 测试账号统一为**学号登录**、班级名统一为 `计算机24-x`。
 > 2026-11-25 阶段 5-A：`user.is_leader`、`project.need_review`、`project.require_poverty` 三列；新增「评议小组」接口与页面、辅导员「开始审核」0→2、完成评议限组长。
 > 2026-11-25 阶段 5-B：第 10 张表 `poverty_cert`（认定结果）；建档复用 `application`（建档项目 `need_review=1`）；材料上传 `POST /api/files` 与鉴权下载；励志奖学金提交时校验「建档通过」并自动回填等级；建档审核不占名额，公示结束写认定结果。
@@ -103,12 +105,12 @@
 │       │   ├── util/JwtUtil.java              # JWT 生成 / 解析（HS256）
 │       │   ├── entity/                        # 13 张表实体（含 Department / ClassInfo / ProjectField / PovertyCert / Notification）
 │       │   ├── mapper/                        # 13 个 BaseMapper
-│       │   ├── dto/                           # 入参与出参（共 43 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO）
+│       │   ├── dto/                           # 入参与出参（共 44 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO / NoticeExportRow）
 │       │   ├── service/                       # 15 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User / Notification
 │       │   │   └── impl/                      # 15 个实现类
 │       │   ├── util/                          # JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 工作日）
 │       │   ├── scheduler/NoticeScheduler.java # 公示到期自动结束（每天 01:00）
-│       │   └── controller/                    # 13 个 Controller，共 53 个接口
+│       │   └── controller/                    # 13 个 Controller，共 55 个接口
 │       └── resources/
 │           ├── application.yml                # 端口、数据源、JWT、日志、springdoc
 │           ├── db/init.sql                    # 建库 + 13 张表 + 65 个账号（62 学生）+ 演示数据
@@ -137,6 +139,7 @@
 │           ├── StudentAccountView.vue         # /students（辅导员 / 管理员：学生账号、重置密码、批量操作）
 │           ├── StatsView.vue                  # /stats（辅导员 / 管理员：统计看板）
 │           ├── NotificationView.vue           # /notifications（全部角色：消息中心）
+│           ├── PrintApplicationView.vue       # /print/application/:id（辅导员/管理员：审批表打印）
 │           └── LogView.vue                    # /logs（管理员：操作日志查询）
 ├── review/                                    # 工程评审规范：总则 + 模块清单 + 模板 + 记录
 ├── docs/                                      # 可行性研究报告.docx、需求规格说明书.docx、会话记录
@@ -430,6 +433,7 @@ npm run dev
 | `/org` | `OrgView` | 3 | 组织架构：系/班增改删；学生名单导入；学生转班/停用/无历史删除 |
 | `/students` | `StudentAccountView` | 2 / 3 | 学生账号：正常/已停用页签、关键词与班级筛选、单个/按班重置密码、管理员按班批量停用/启用与单个启用 |
 | `/notifications` | `NotificationView` | 全部 | 消息中心：全部/未读筛选、单条标已读、全部标为已读；从顶栏铃铛「查看全部」进入 |
+| `/print/application/:id` | `PrintApplicationView` | 2 / 3 | 申请审批表打印页：A4 版式，加载后自动 `window.print()`，提供返回按钮；打印时隐藏操作区 |
 | `/stats` | `StatsView` | 2 / 3 | 统计看板：项目切换、名额使用率、按系/按班、认定 A/B/C 分布（套餐 B） |
 | `/logs` | `LogView` | 3 | 操作日志查询：动作/对象/操作人/日期筛选 + 分页（套餐 B） |
 
@@ -511,7 +515,7 @@ npm run dev
 // 项目总名额必须为 5；已用名额大于新名额时拒绝下调。
 ```
 
-### 8.4 申请（12）
+### 8.4 申请（13）
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
@@ -522,6 +526,7 @@ npm run dev
 | GET | `/api/applications?projectId=&status=&className=&page=1&size=10` | 2 / 3 | 分页接口（三处之一，另两处是 `/api/logs`、`/api/users`）；辅导员强制本系 |
 | GET | `/api/applications/{id}` | 本人 / 本班（1）/ 本系（2）/ 3 | 申请详情（出参含 `materialPaths`） |
 | GET | `/api/applications/{id}/materials/{index}` | 同详情权限 | 下载第 index 个证明材料（0 起）；只按库里的路径取文件，附件名「姓名_学号后4位_序号」 |
+| GET | `/api/applications/{id}/materials/zip` | 同详情权限 | 流式打包全部材料 ZIP，条目「姓名_脱敏学号_序号.扩展名」，无材料 400 |
 | PUT | `/api/applications/{id}/start-review` | 2 辅导员（本系） | **开始审核 0→2** |
 | POST | `/api/applications/{id}/auto-review` | 2 辅导员（本系） | 重跑机器预审（仅奖学金）；写 `auto_review_*`，结果仅提示 |
 | PUT | `/api/applications/{id}/approve` | 2 辅导员（本系） | 审核通过 2→4；建档项目必须带 `{"finalLevel":1|2|3}`，奖学金项目忽略；奖学金事务内校验并占用学生所在**系**的名额（R4） |
@@ -547,13 +552,14 @@ npm run dev
 
 **表单提交**：`POST/PUT /api/applications` 支持 `extraFields: {"c_xxx":"值"}`；后端按项目 `fields` 校验（隐藏字段一律置空、必填缺失 400、未知字段 400）；申请详情返回 `formValues: [{code,label,value}]` 供页面展示。
 
-### 8.5 公示（3）
+### 8.5 公示（4）
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
 | POST | `/api/notices` | 3 管理员 | 生成公示批次：项目内全部 `4 已通过` → `3 公示中`；`startDate` 可空默认今天，`endDate` 自动按 5 个工作日计算 |
 | GET | `/api/notices?projectId=` | 登录用户 | 公示列表与明细（**姓名全显、学号 `******2102`**；学生条目带 `mine` 标记） |
 | PUT | `/api/notices/{id}/close` | 3 管理员 | 结束公示：`3 → 4`；存在待处理异议时 400 |
+| GET | `/api/notices/{id}/export` | 3 管理员 | 导出公示名单 Excel：项目名、公示期、姓名、脱敏学号、班级、认定等级、申请状态；文件名「项目名-公示名单-yyyyMMdd.xlsx」 |
 
 **自动结束**：`end_date` 早于今天的批次会被自动结束（`@Scheduled` 每天 01:00 + 查询公示列表时惰性补偿，两次都幂等）。存在待处理异议的批次**跳过**，留人工处理；自动结束同样写 `operation_log`（动作「自动结束公示」，无登录上下文时操作人记为 `system`），建档项目照常写认定结果。
 
@@ -579,11 +585,11 @@ npm run dev
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/api/applications/export?projectId=` | 3 管理员 | 导出该项目**公示中(3) + 已通过(4)** 的申请为 Excel，按 R8 排名；**姓名全显、学号 `******2102`**；不含理由、贫困等级、材料路径、联系方式 |
+| GET | `/api/applications/export?projectId=&status=&className=` | 3 管理员 | 按项目 + 可选状态/班级筛选导出 Excel（筛选口径与申请分页一致，不传状态导出该项目全部状态），按 R8 排名；**姓名全显、学号 `******2102`**；文件名「项目名-申请导出-yyyyMMdd.xlsx」；不新增敏感列 |
 
 - 技术：EasyExcel 3.3.4（`com.alibaba:easyexcel`），流式写出，不占用文件
 - 列：排名、姓名、学号、班级、评审项目、认定等级、状态；无数据时只输出表头
-- 前端：`申请查询` 页选择项目后点「导出 Excel」，以 Blob 下载
+- 前端：`申请查询` 页选择项目并按当前筛选条件点「导出当前筛选」，以 Blob 下载；详情弹窗可「打印申请」
 
 ### 8.9 建档认定（1，阶段 5-B 新增）
 
@@ -1023,7 +1029,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 机器规则预审 | **已完成，待验收** | 奖学金提交自动预审 + 手动重跑；结果仅提示；3 字段；接口 41 → 42 |
 | 名额手工下达 | **已完成，待验收** | 删除系统计算与试算；按系手填，合计必须等于总名额；接口 42 → 41 |
 | 学生管理 | **已完成，待验收** | 组织架构页内嵌：学生分页（关键词/班级/状态）、转班（只改 class_name）、停用/启用（停用后 403）、仅无历史数据可删除；接口 41 → 45 |
-| 代码测试 | **已完成（指令覆盖率 60.2%）** | JUnit 5 + Mockito + JaCoCo；16 个测试类 / 128 用例；分支 49.2%，报告见 `docs/测试覆盖率报告.md` |
+| 代码测试 | **已完成（指令覆盖率 62.3%）** | JUnit 5 + Mockito + JaCoCo；17 个测试类 / 135 用例；分支 50.0%，报告见 `docs/测试覆盖率报告.md` |
 | 用户改密 | 不做 | 学生列表已在组织架构页（CR-2026-005），但没有改密/重置入口；账号密码固定 123456，答辩需说明 |
 | 统计口径限制 | 按已登记班级 | 未在 `class_info` 登记的班级不计入；认定分布取最新学年；看板不提供导出与下钻 |
 | 自定义字段检索 | 不支持 | 值存 JSON，只能展示不能按自定义字段筛选/统计；需要时拆值表 |
@@ -1038,8 +1044,8 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 文件 | 说明 |
 | --- | --- |
 | `docs/可行性研究报告-v2.docx` | v2.1，9 章 9 表 |
-| `docs/需求规格说明书-v2.docx` | v2.9，当前需求基线 |
-| `docs/测试报告-v2.docx` | v2.6，含 128 个单元测试与覆盖率 |
+| `docs/需求规格说明书-v2.docx` | v2.10，当前需求基线 |
+| `docs/测试报告-v2.docx` | v2.6，含 135 个单元测试与覆盖率 |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |

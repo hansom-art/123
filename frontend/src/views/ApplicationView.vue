@@ -48,7 +48,7 @@
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="材料" width="130">
+      <el-table-column label="材料" width="190">
         <template #default="{ row }">
           <template v-if="row.materialPaths && row.materialPaths.length">
             <el-dropdown
@@ -70,6 +70,9 @@
               </template>
             </el-dropdown>
             <el-button v-else link type="primary" @click="handleDownload(row, 0)">材料 1</el-button>
+            <el-button link type="success" :loading="zipLoadingId === row.id" @click="handleZip(row)">
+              打包下载
+            </el-button>
           </template>
           <span v-else class="muted">—</span>
         </template>
@@ -199,8 +202,8 @@ import {
   updateApplication,
   withdrawApplication
 } from '@/api/application'
-import { downloadMaterial, uploadMaterial } from '@/api/file'
-import { materialBlob, materialDownloadName } from '@/utils/file'
+import { downloadMaterial, downloadMaterialsZip, uploadMaterial } from '@/api/file'
+import { filenameFromResponse, materialBlob, materialDownloadName, saveBlob } from '@/utils/file'
 import { myPovertyCert } from '@/api/poverty'
 import { DIFFICULTY_OPTIONS, POVERTY_LEVEL_OPTIONS, applicationStatusType } from '@/utils/dict'
 import { formatDateTime } from '@/utils/format'
@@ -401,18 +404,30 @@ async function handleDownload(row, index) {
   try {
     const response = await downloadMaterial(row.id, index)
     const path = row.materialPaths && row.materialPaths[index]
-    const url = URL.createObjectURL(materialBlob(response.data, path))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = materialDownloadName(
-      `${row.projectName}_${row.realName || '材料'}`,
-      path,
-      index
+    saveBlob(
+      materialBlob(response.data, path),
+      materialDownloadName(`${row.projectName}_${row.realName || '材料'}`, path, index)
     )
-    link.click()
-    URL.revokeObjectURL(url)
   } catch (e) {
     ElMessage.error(e.message)
+  }
+}
+
+const zipLoadingId = ref(null)
+
+async function handleZip(row) {
+  zipLoadingId.value = row.id
+  try {
+    const response = await downloadMaterialsZip(row.id)
+    saveBlob(
+      new Blob([response.data], { type: 'application/zip' }),
+      filenameFromResponse(response, `${row.realName || '学生'}_材料.zip`)
+    )
+    ElMessage.success('已打包下载')
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    zipLoadingId.value = null
   }
 }
 

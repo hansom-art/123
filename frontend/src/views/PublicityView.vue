@@ -62,6 +62,14 @@
     </el-table>
     <template #footer>
       <el-button @click="detailVisible = false">关闭</el-button>
+      <el-button
+        v-if="role === 3 && current"
+        type="primary"
+        :loading="exportingNotice"
+        @click="handleExportNotice(current)"
+      >
+        导出公示名单
+      </el-button>
     </template>
   </el-dialog>
 
@@ -93,9 +101,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/user'
-import { listNotices } from '@/api/notice'
+import { exportNotice, listNotices } from '@/api/notice'
 import { submitObjection } from '@/api/objection'
 import { formatDate, formatDateRange } from '@/utils/format'
+import { filenameFromResponse, saveBlob } from '@/utils/file'
 import EmptyState from '@/components/EmptyState.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
 
@@ -130,6 +139,26 @@ async function load() {
 function openDetail(row) {
   current.value = row
   detailVisible.value = true
+}
+
+const exportingNotice = ref(false)
+
+async function handleExportNotice(row) {
+  exportingNotice.value = true
+  try {
+    const response = await exportNotice(row.id)
+    saveBlob(
+      new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }),
+      filenameFromResponse(response, `${row.projectName || '评审项目'}-公示名单.xlsx`)
+    )
+    ElMessage.success('导出成功')
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    exportingNotice.value = false
+  }
 }
 
 function canObject(item) {

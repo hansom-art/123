@@ -22,10 +22,13 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * 材料文件实现。
@@ -126,6 +129,55 @@ public class FileServiceImpl implements FileService {
             response.flushBuffer();
         } catch (IOException e) {
             throw new BizException(500, "材料下载失败，请稍后重试");
+        }
+    }
+
+    @Override
+    public void zipMaterials(ApplicationVO application, HttpServletResponse response) {
+        List<String> paths = application == null ? null : application.getMaterialPaths();
+        if (paths == null || paths.isEmpty()) {
+            throw new BizException("该申请没有上传材料");
+        }
+        // 先校验全部路径，避免写出响应头后才发现错误
+        List<Path> targets = new ArrayList<>(paths.size());
+        for (String relative : paths) {
+            Path target = baseDir.resolve(relative).normalize();
+            if (!target.startsWith(baseDir)) {
+                throw new BizException(403, "非法的材料路径");
+            }
+            if (!Files.exists(target)) {
+                throw new BizException(404, "材料文件已丢失，请联系管理员");
+            }
+            targets.add(target);
+        }
+
+        String safeStudentNo = MaskUtil.studentNoForFile(application.getStudentNo());
+        String zipName = application.getRealName() + "_" + safeStudentNo + "_材料.zip";
+        try {
+            String encoded = URLEncoder.encode(zipName, StandardCharsets.UTF_8).replace("+", "%20");
+            response.setContentType("application/zip");
+            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encoded);
+            try (ZipOutputStream zos = new ZipOutputStream(response.getOutputStream(), StandardCharsets.UTF_8)) {
+                byte[] buffer = new byte[8192];
+                for (int i = 0; i < targets.size(); i++) {
+                    Path target = targets.get(i);
+                    String ext = StringUtils.getFilenameExtension(target.getFileName().toString());
+                    String entryName = application.getRealName() + "_" + safeStudentNo + "_"
+                            + (i + 1) + (StringUtils.hasText(ext) ? "." + ext : "");
+                    zos.putNextEntry(new ZipEntry(entryName));
+                    try (InputStream in = Files.newInputStream(target)) {
+                        int len;
+                        while ((len = in.read(buffer)) != -1) {
+                            zos.write(buffer, 0, len);
+                        }
+                    }
+                    zos.closeEntry();
+                }
+                zos.finish();
+            }
+            response.flushBuffer();
+        } catch (IOException e) {
+            throw new BizException(500, "材料打包失败，请稍后重试");
         }
     }
 

@@ -15,3 +15,10 @@ export function downloadMaterial(applicationId, index) {
     responseType: 'blob'
   })
 }
+
+/** 打包下载该申请全部材料 ZIP；返回完整响应，data 为 Blob */
+export function downloadMaterialsZip(applicationId) {
+  return request.get(`/api/applications/${applicationId}/materials/zip`, {
+    responseType: 'blob'
+  })
+}

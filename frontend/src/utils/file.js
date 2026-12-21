@@ -27,3 +27,36 @@ export function materialDownloadName(base, path, index) {
   const ext = fileExt(path)
   return `${base}_${index + 1}${ext ? '.' + ext : ''}`
 }
+
+/** 从下载响应头 Content-Disposition 提取文件名，解析失败时使用 fallback */
+export function filenameFromResponse(response, fallback) {
+  const header = response && response.headers ? response.headers['content-disposition'] : ''
+  if (!header) return fallback
+  const star = header.match(/filename\*=(?:UTF-8|utf-8)''([^;]+)/i)
+  if (star && star[1]) {
+    try {
+      return decodeURIComponent(star[1].replace(/\+/g, ' '))
+    } catch (e) {
+      // 解码失败时回退
+    }
+  }
+  const plain = header.match(/filename="?([^";]+)"?/i)
+  if (plain && plain[1]) {
+    try {
+      return decodeURIComponent(plain[1])
+    } catch (e) {
+      return plain[1]
+    }
+  }
+  return fallback
+}
+
+/** 触发浏览器保存 Blob */
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}

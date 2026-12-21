@@ -3,14 +3,21 @@ package com.example.scholarship.service.impl;
 import com.example.scholarship.common.BizException;
 import com.example.scholarship.common.Roles;
 import com.example.scholarship.common.UserContext;
+import com.example.scholarship.dto.ApplicationVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -81,6 +88,54 @@ class FileServiceImplTest {
         assertThatThrownBy(() -> service.upload(exe))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("只支持");
+    }
+
+    @Test
+    void zipMaterialsStreamsEntriesWithMaskedNames() throws Exception {
+        Path dir = tempDir.resolve("202612");
+        Files.createDirectories(dir);
+        Files.write(dir.resolve("one.pdf"), pdfBytes());
+        Files.write(dir.resolve("two.png"), pngBytes());
+        ApplicationVO app = new ApplicationVO();
+        app.setId(1L);
+        app.setRealName("张三");
+        app.setStudentNo("2224052102");
+        app.setMaterialPaths(List.of("202612/one.pdf", "202612/two.png"));
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        service.zipMaterials(app, response);
+
+        assertThat(response.getContentType()).isEqualTo("application/zip");
+        assertThat(java.net.URLDecoder.decode(response.getHeader("Content-Disposition"), StandardCharsets.UTF_8))
+                .contains("张三_xxxxxx2102_材料.zip");
+        List<String> names = new ArrayList<>();
+        try (ZipInputStream zis = new ZipInputStream(
+                new java.io.ByteArrayInputStream(response.getContentAsByteArray()), StandardCharsets.UTF_8)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                names.add(entry.getName());
+                zis.closeEntry();
+            }
+        }
+        assertThat(names).containsExactly("张三_xxxxxx2102_1.pdf", "张三_xxxxxx2102_2.png");
+    }
+
+    @Test
+    void zipMaterialsRejectsEmptyAndMissing() {
+        ApplicationVO empty = new ApplicationVO();
+        empty.setMaterialPaths(List.of());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        assertThatThrownBy(() -> service.zipMaterials(empty, response))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("没有上传材料");
+
+        ApplicationVO missing = new ApplicationVO();
+        missing.setRealName("张三");
+        missing.setStudentNo("2224052102");
+        missing.setMaterialPaths(List.of("202612/not-exist.pdf"));
+        assertThatThrownBy(() -> service.zipMaterials(missing, new MockHttpServletResponse()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("已丢失");
     }
 
     private static MockMultipartFile file(String name, String contentType, byte[] bytes) {

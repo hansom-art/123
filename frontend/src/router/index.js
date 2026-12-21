@@ -89,6 +89,12 @@ const routes = [
     ]
   },
   {
+    path: '/print/application/:id',
+    name: 'print-application',
+    component: () => import('@/views/PrintApplicationView.vue'),
+    meta: { title: '打印申请审批表', roles: [2, 3] }
+  },
+  {
     // 未匹配到的地址统一回首页（未登录时会被守卫再导向 /login）
     path: '/:pathMatch(.*)*',
     redirect: '/home'

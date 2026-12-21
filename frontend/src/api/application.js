@@ -58,10 +58,10 @@ export function rejectApplication(id, data) {
   return request.put(`/api/applications/${id}/reject`, data)
 }
 
-/** 按项目导出 Excel（管理员，脱敏）；返回完整 axios 响应，data 为 Blob */
-export function exportApplications(projectId) {
+/** 按当前筛选导出 Excel（管理员，脱敏）；params: { projectId, status, className }；返回完整响应，data 为 Blob */
+export function exportApplications(params) {
   return request.get('/api/applications/export', {
-    params: { projectId },
+    params,
     responseType: 'blob'
   })
 }

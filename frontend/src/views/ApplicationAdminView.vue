@@ -30,9 +30,10 @@
         type="success"
         :disabled="!query.projectId"
         :loading="exporting"
+        title="按当前项目、状态、班级筛选条件导出 Excel"
         @click="handleExport"
       >
-        导出 Excel
+        导出当前筛选
       </el-button>
       <template v-if="role === 2 && selection.length">
         <el-button type="success" :loading="batchLoading" @click="handleBatchApprove">
@@ -158,6 +159,9 @@
           >
             材料{{ index + 1 }}
           </el-button>
+          <el-button link type="success" :loading="zipLoading" @click="handleZip(detail)">
+            打包下载
+          </el-button>
         </template>
         <span v-else class="muted">未上传</span>
       </el-descriptions-item>
@@ -167,6 +171,7 @@
     </el-descriptions>
     <template #footer>
       <el-button @click="detailVisible = false">关闭</el-button>
+      <el-button v-if="detail" type="primary" plain @click="handlePrint(detail)">打印申请</el-button>
       <el-button
         v-if="role === 2 && detail && detail.projectType === 0"
         type="primary"
@@ -227,10 +232,11 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { listProjects } from '@/api/project'
-import { downloadMaterial } from '@/api/file'
-import { materialBlob, materialDownloadName } from '@/utils/file'
+import { downloadMaterial, downloadMaterialsZip } from '@/api/file'
+import { filenameFromResponse, materialBlob, materialDownloadName, saveBlob } from '@/utils/file'
 import {
   approveApplication,
   autoReviewApplication,
@@ -248,6 +254,7 @@ import FilterBar from '@/components/FilterBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
 
+const router = useRouter()
 const userStore = useUserStore()
 const { role } = storeToRefs(userStore)
 
@@ -267,6 +274,7 @@ const query = reactive({
 const detailVisible = ref(false)
 const detail = ref(null)
 const autoReviewing = ref(false)
+const zipLoading = ref(false)
 
 function autoReviewTagType(status) {
   if (status === 1) return 'success'
@@ -344,17 +352,21 @@ async function handleExport() {
   }
   exporting.value = true
   try {
-    const response = await exportApplications(query.projectId)
+    const response = await exportApplications({
+      projectId: query.projectId,
+      status: query.status ?? undefined,
+      className: query.className || undefined
+    })
     const blob = new Blob([response.data], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
     const project = projects.value.find((item) => item.id === query.projectId)
-    link.href = url
-    link.download = `${project ? project.name : '评审结果'}-评审结果.xlsx`
-    link.click()
-    URL.revokeObjectURL(url)
+    const today = new Date()
+    const date = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`
+    saveBlob(
+      blob,
+      filenameFromResponse(response, `${project ? project.name : '评审项目'}-申请导出-${date}.xlsx`)
+    )
     ElMessage.success('导出成功')
   } catch (e) {
     ElMessage.error(e.message)
@@ -367,15 +379,31 @@ async function handleDownload(row, index) {
   try {
     const response = await downloadMaterial(row.id, index)
     const path = row.materialPaths && row.materialPaths[index]
-    const url = URL.createObjectURL(materialBlob(response.data, path))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = materialDownloadName(row.realName || '材料', path, index)
-    link.click()
-    URL.revokeObjectURL(url)
+    saveBlob(materialBlob(response.data, path), materialDownloadName(row.realName || '材料', path, index))
   } catch (e) {
     ElMessage.error(e.message)
   }
+}
+
+async function handleZip(row) {
+  zipLoading.value = true
+  try {
+    const response = await downloadMaterialsZip(row.id)
+    saveBlob(
+      new Blob([response.data], { type: 'application/zip' }),
+      filenameFromResponse(response, `${row.realName || '学生'}_材料.zip`)
+    )
+    ElMessage.success('已打包下载')
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    zipLoading.value = false
+  }
+}
+
+function handlePrint(row) {
+  const resolved = router.resolve({ name: 'print-application', params: { id: row.id } })
+  window.open(resolved.href, '_blank')
 }
 
 function handleSelectionChange(rows) {

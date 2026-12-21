@@ -3,7 +3,9 @@ package com.example.scholarship.controller;
 import com.example.scholarship.common.Result;
 import com.example.scholarship.dto.NoticeCreateRequest;
 import com.example.scholarship.dto.NoticeVO;
+import com.example.scholarship.service.ExportService;
 import com.example.scholarship.service.NoticeService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,9 +30,11 @@ import java.util.Map;
 public class NoticeController {
 
     private final NoticeService noticeService;
+    private final ExportService exportService;
 
-    public NoticeController(NoticeService noticeService) {
+    public NoticeController(NoticeService noticeService, ExportService exportService) {
         this.noticeService = noticeService;
+        this.exportService = exportService;
     }
 
     @PostMapping
@@ -48,5 +52,10 @@ public class NoticeController {
     @PutMapping("/{id}/close")
     public Result<Map<String, Integer>> close(@PathVariable Long id) {
         return Result.success(Map.of("updated", noticeService.close(id)));
+    }
+
+    @GetMapping("/{id}/export")
+    public void export(@PathVariable Long id, HttpServletResponse response) {
+        exportService.exportNotice(id, response);
     }
 }

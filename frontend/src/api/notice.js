@@ -14,3 +14,10 @@ export function listNotices(params) {
 export function closeNotice(id) {
   return request.put(`/api/notices/${id}/close`)
 }
+
+/** 导出公示批次名单 Excel（管理员）；返回完整响应，data 为 Blob */
+export function exportNotice(id) {
+  return request.get(`/api/notices/${id}/export`, {
+    responseType: 'blob'
+  })
+}

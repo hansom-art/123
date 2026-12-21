@@ -108,6 +108,14 @@
     </el-table>
     <template #footer>
       <el-button @click="detailVisible = false">关闭</el-button>
+      <el-button
+        v-if="detail"
+        type="primary"
+        :loading="exportingNotice"
+        @click="handleExportNotice(detail)"
+      >
+        导出公示名单
+      </el-button>
     </template>
   </el-dialog>
 
@@ -149,9 +157,10 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { listProjects } from '@/api/project'
-import { closeNotice, createNotice, listNotices } from '@/api/notice'
+import { closeNotice, createNotice, exportNotice, listNotices } from '@/api/notice'
 import { handleObjection, listObjections } from '@/api/objection'
 import { formatDate } from '@/utils/format'
+import { filenameFromResponse, saveBlob } from '@/utils/file'
 import EmptyState from '@/components/EmptyState.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
 
@@ -168,6 +177,25 @@ const createForm = reactive({ projectId: null, startDate: null })
 
 const detailVisible = ref(false)
 const detail = ref(null)
+const exportingNotice = ref(false)
+
+async function handleExportNotice(row) {
+  exportingNotice.value = true
+  try {
+    const response = await exportNotice(row.id)
+    saveBlob(
+      new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      }),
+      filenameFromResponse(response, `${row.projectName || '评审项目'}-公示名单.xlsx`)
+    )
+    ElMessage.success('导出成功')
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    exportingNotice.value = false
+  }
+}
 
 const handleVisible = ref(false)
 const handling = ref(false)

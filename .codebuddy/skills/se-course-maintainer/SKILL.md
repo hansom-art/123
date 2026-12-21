@@ -1,4 +1,4 @@
----
+﻿---
 name: se-course-maintainer
 description: This skill should be used when maintaining this software-engineering course project's code-document baseline, especially when the user asks to audit consistency, update requirement/feasibility/RePPIT/test documents, create a requirement change request, generate docx deliverables, or close a work session with handoff notes. It audits first and waits for explicit user confirmation before editing files.
 ---
@@ -156,7 +156,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/handoff_snapshot.py
 | 页面 | 14 个 |
 | 账号 / 学生 | 65 / 62 |
 | 种子申请 | 31 条 |
-| 需求基线 | v2.9（CR-001 至 CR-010） |
+| 需求基线 | v2.10（CR-001 至 CR-011） |
 | 待实现 | 无；AR-07 绩点/排名阈值未实现 |
 | 待重写 | 无；RePPIT 四件、可行性 v2、测试报告 v2 已完成 |
 

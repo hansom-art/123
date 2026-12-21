@@ -116,8 +116,11 @@ public class ApplicationController {
     }
 
     @GetMapping("/export")
-    public void export(@RequestParam Long projectId, HttpServletResponse response) {
-        exportService.export(projectId, response);
+    public void export(@RequestParam Long projectId,
+                       @RequestParam(required = false) Integer status,
+                       @RequestParam(required = false) String className,
+                       HttpServletResponse response) {
+        exportService.export(projectId, status, className, response);
     }
 
     @GetMapping("/{id}")
@@ -129,5 +132,11 @@ public class ApplicationController {
     public void material(@PathVariable Long id, @PathVariable int index, HttpServletResponse response) {
         ApplicationVO application = applicationService.detail(id);
         fileService.download(application, index, response);
+    }
+
+    @GetMapping("/{id}/materials/zip")
+    public void materialZip(@PathVariable Long id, HttpServletResponse response) {
+        ApplicationVO application = applicationService.detail(id);
+        fileService.zipMaterials(application, response);
     }
 }
