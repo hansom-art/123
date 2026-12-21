@@ -1,4 +1,4 @@
-﻿# AGENTS.md — 项目总规约
+# AGENTS.md — 项目总规约
 
 > 本文件是根目录代理规约，适用于整个 `project-1`。
 > 优先级：用户当前指令 > 本文件 > 子目录 `AGENTS.md` > `CODEBUDDY.md` > `README.md` > 历史文档。
@@ -125,7 +125,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py
 
 1. **读规约**：根 `AGENTS.md` + 目标模块 `AGENTS.md` + `HANDOFF.md` 顶部。
 2. **确认现状**：涉及文档/接口数字时先跑 `audit.py`；涉及代码时先读目标 Service/Controller。
-3. **需求变更**：新增/删除/修改需求，先写 `docs/需求变更说明-CR-2026-001-009.md` 的下一条 CR。
+3. **需求变更**：新增/删除/修改需求，先写 `docs/需求变更说明-CR-2026-001-014.md` 的下一条 CR。
 4. **需求规格**：同步 `docs/需求规格说明书-v2.md`，再生成 docx。
 5. **设计/计划**：同步 `plan.md` / `research.md` / `proposal.md` / `test.md`（如涉及）。
 6. **代码**：后端先改 Service，再改 Controller；前端先改 API，再改页面。

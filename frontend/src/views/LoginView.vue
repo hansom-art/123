@@ -457,7 +457,7 @@ async function handleLogin() {
   border: 1px solid var(--app-border-light);
   cursor: pointer;
   flex-shrink: 0;
-  background: #EAF1FC;
+  background: var(--app-primary-weak);
 }
 
 .form-row {

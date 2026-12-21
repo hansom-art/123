@@ -70,7 +70,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py --json --output "
 实际：45 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生。
 当前章节不一致：README 顶部、HANDOFF 第 31 行。
 缺失：可行性报告 v2、测试报告 v2；RePPIT 四件仍是评议主题。
-建议顺序：需求规格 v2.4 → 可行性 v2.1 → RePPIT 四件 → 测试报告。
+建议顺序：需求规格 v2.4 → 可行性 v2.2 → RePPIT 四件 → 测试报告。
 是否按这个清单改？
 ```
 

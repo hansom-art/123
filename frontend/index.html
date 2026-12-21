@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>奖助学金评审流程管理系统</title>
+    <script>
+      // 首屏渲染前恢复主题，避免暗色用户刷新时闪白（light / dark / auto，默认 auto）
+      (function () {
+        try {
+          var mode = localStorage.getItem('theme') || 'auto'
+          if (mode !== 'light' && mode !== 'dark') mode = 'auto'
+          var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

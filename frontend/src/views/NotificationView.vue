@@ -181,7 +181,7 @@ async function handleOpen(item) {
 
 .notice-item.unread {
   background: var(--app-primary-weak);
-  border-color: color-mix(in srgb, var(--app-primary) 22%, #fff);
+  border-color: color-mix(in srgb, var(--app-primary) 32%, var(--app-surface));
 }
 
 .notice-item.clickable {

@@ -44,7 +44,7 @@ const gridStyle = computed(() => ({
 
 .sk-head {
   height: 44px;
-  background: #F7F9FC;
+  background: var(--el-table-header-bg-color, #F7F9FC);
 }
 
 .sk-row {

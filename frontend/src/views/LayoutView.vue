@@ -56,6 +56,16 @@
         </div>
 
         <div class="topbar-right">
+          <button
+            type="button"
+            class="icon-btn"
+            :aria-label="themeAriaLabel"
+            :title="themeTitle"
+            @click="cycleTheme"
+          >
+            <MenuIcon :name="isDark ? 'sun' : 'moon'" :size="20" />
+          </button>
+
           <el-popover
             v-model:visible="popoverVisible"
             placement="bottom-end"
@@ -281,6 +291,47 @@ watch(() => route.path, () => {
   refreshUnread()
 })
 
+const THEME_KEY = 'theme'
+const THEME_ORDER = ['light', 'dark', 'auto']
+function normalizeTheme(value) {
+  return THEME_ORDER.includes(value) ? value : 'auto'
+}
+const themeMode = ref(normalizeTheme(localStorage.getItem(THEME_KEY)))
+const isDark = ref(false)
+const prefersDark = window.matchMedia
+  ? window.matchMedia('(prefers-color-scheme: dark)')
+  : null
+
+const themeLabel = computed(
+  () => ({ light: '浅色', dark: '深色', auto: '跟随系统' }[themeMode.value] || '跟随系统')
+)
+const themeAriaLabel = computed(() => `当前主题：${themeLabel.value}，点击切换主题`)
+const themeTitle = computed(() => `主题：${themeLabel.value}（点击切换 浅色/深色/跟随系统）`)
+
+function applyTheme() {
+  const dark =
+    themeMode.value === 'dark' ||
+    (themeMode.value === 'auto' && !!(prefersDark && prefersDark.matches))
+  isDark.value = dark
+  document.documentElement.classList.toggle('dark', dark)
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+}
+
+function cycleTheme() {
+  const index = THEME_ORDER.indexOf(themeMode.value)
+  themeMode.value = THEME_ORDER[(index + 1) % THEME_ORDER.length]
+  localStorage.setItem(THEME_KEY, themeMode.value)
+  applyTheme()
+}
+
+function handleSchemeChange() {
+  if (themeMode.value === 'auto') {
+    applyTheme()
+  }
+}
+
+applyTheme()
+
 const unreadCount = ref(0)
 const recent = ref([])
 const popoverVisible = ref(false)
@@ -452,6 +503,13 @@ const pwdRules = {
 
 onMounted(async () => {
   window.addEventListener('resize', handleResize)
+  if (prefersDark) {
+    if (prefersDark.addEventListener) {
+      prefersDark.addEventListener('change', handleSchemeChange)
+    } else if (prefersDark.addListener) {
+      prefersDark.addListener(handleSchemeChange)
+    }
+  }
   try {
     // 校验 token 并补齐班级等信息；401 由 axios 拦截器统一跳登录页
     await userStore.fetchCurrentUser()
@@ -467,6 +525,13 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  if (prefersDark) {
+    if (prefersDark.removeEventListener) {
+      prefersDark.removeEventListener('change', handleSchemeChange)
+    } else if (prefersDark.removeListener) {
+      prefersDark.removeListener(handleSchemeChange)
+    }
+  }
   if (notifyTimer) {
     window.clearInterval(notifyTimer)
     notifyTimer = null
@@ -817,7 +882,6 @@ function handleLogout() {
   padding: 4px 8px;
   border-radius: 20px;
   cursor: pointer;
-  outline: none;
 }
 
 .user-trigger:hover {
