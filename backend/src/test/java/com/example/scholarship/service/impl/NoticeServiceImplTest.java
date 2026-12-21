@@ -219,6 +219,29 @@ class NoticeServiceImplTest {
     }
 
     @Test
+    void closeWritesPovertyCertificationForPovertyProject() {
+        Project project = project();
+        project.setProjectType(1);
+        Notice notice = notice(9L, 0);
+        when(noticeMapper.selectById(9L)).thenReturn(notice);
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        Application toClose = new Application();
+        toClose.setId(100L);
+        toClose.setProjectId(1L);
+        toClose.setStudentId(10L);
+        toClose.setStatus(3);
+        toClose.setFinalLevel(1);
+        when(applicationMapper.selectList(any())).thenReturn(List.of(toClose));
+        when(applicationMapper.update(any(), any())).thenReturn(2);
+        when(objectionMapper.selectCount(any())).thenReturn(0L);
+
+        int updated = service.close(9L);
+
+        assertThat(updated).isEqualTo(2);
+        verify(povertyService).certify(toClose, project);
+    }
+
+    @Test
     void closeNotifiesStudentsWhoseApplicationsClosed() {
         Notice notice = notice(9L, 0);
         when(noticeMapper.selectById(9L)).thenReturn(notice);

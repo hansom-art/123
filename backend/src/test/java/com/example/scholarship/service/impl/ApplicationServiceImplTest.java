@@ -6,6 +6,8 @@ import com.example.scholarship.common.UserContext;
 import com.example.scholarship.dto.ApplicationSubmitRequest;
 import com.example.scholarship.dto.ApplicationUpdateRequest;
 import com.example.scholarship.dto.ApplicationVO;
+import com.example.scholarship.dto.BatchReviewRequest;
+import com.example.scholarship.dto.BatchReviewVO;
 import com.example.scholarship.entity.Application;
 import com.example.scholarship.entity.Project;
 import com.example.scholarship.entity.ProjectField;
@@ -44,7 +46,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -357,6 +361,117 @@ class ApplicationServiceImplTest {
     }
 
     @Test
+    void batchReviewReturnsPartialSuccessAndFailDetails() {
+        User counselor = new User();
+        counselor.setId(2L);
+        counselor.setRole(Roles.COUNSELOR);
+        counselor.setDepartmentId(1L);
+        counselor.setStatus(0);
+        UserContext.set(new UserContext.LoginUser(2L, "teacher01", "张老师", Roles.COUNSELOR));
+        when(userMapper.selectById(2L)).thenReturn(counselor);
+        when(userMapper.selectById(10L)).thenReturn(user(10L, "测试学生", Roles.STUDENT));
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        when(orgService.departmentOfStudent(10L)).thenReturn(1L);
+        when(projectFieldService.map(1L)).thenReturn(Map.of());
+        Application okApp = application(100L, 2);
+        okApp.setProjectId(1L);
+        okApp.setStudentId(10L);
+        Application badApp = application(101L, 5);
+        badApp.setProjectId(1L);
+        badApp.setStudentId(10L);
+        when(applicationMapper.selectById(100L)).thenReturn(okApp);
+        when(applicationMapper.selectById(101L)).thenReturn(badApp);
+        when(quotaMapper.selectOne(any())).thenReturn(quota(5, 2));
+        when(quotaMapper.update(any(), any())).thenReturn(1);
+        when(applicationMapper.update(any(), any())).thenReturn(1);
+        when(transactionManager.getTransaction(any()))
+                .thenReturn(mock(org.springframework.transaction.TransactionStatus.class));
+
+        BatchReviewRequest request = new BatchReviewRequest();
+        request.setIds(List.of(100L, 101L));
+        request.setAction("approve");
+        BatchReviewVO result = service.batchReview(request);
+
+        assertThat(result.getSuccessCount()).isEqualTo(1);
+        assertThat(result.getFailed()).hasSize(1);
+        assertThat(result.getFailed().get(0).getId()).isEqualTo(101L);
+        assertThat(result.getFailed().get(0).getReason()).contains("审核");
+        verify(transactionManager, times(2)).getTransaction(any());
+        verify(transactionManager, times(1)).commit(any());
+        verify(transactionManager, times(1)).rollback(any());
+    }
+
+    @Test
+    void concurrentApproveOnlyQuotaWinnerSucceeds() throws Exception {
+        User counselor = new User();
+        counselor.setId(2L);
+        counselor.setRole(Roles.COUNSELOR);
+        counselor.setDepartmentId(1L);
+        counselor.setStatus(0);
+        UserContext.set(new UserContext.LoginUser(2L, "teacher01", "张老师", Roles.COUNSELOR));
+        when(userMapper.selectById(2L)).thenReturn(counselor);
+        when(userMapper.selectById(10L)).thenReturn(user(10L, "测试学生", Roles.STUDENT));
+        when(projectMapper.selectById(1L)).thenReturn(project);
+        when(orgService.departmentOfStudent(10L)).thenReturn(1L);
+        when(projectFieldService.map(1L)).thenReturn(Map.of());
+        when(applicationMapper.selectById(100L)).thenAnswer(inv -> {
+            Application app = application(100L, 2);
+            app.setProjectId(1L);
+            app.setStudentId(10L);
+            return app;
+        });
+        when(quotaMapper.selectOne(any())).thenReturn(quota(5, 2));
+        java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
+        when(quotaMapper.update(any(), any())).thenAnswer(inv -> first.compareAndSet(true, false) ? 1 : 0);
+        when(applicationMapper.update(any(), any())).thenReturn(1);
+
+        int threads = 6;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<java.util.concurrent.Future<String>> futures = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            futures.add(pool.submit(() -> {
+                UserContext.set(new UserContext.LoginUser(2L, "teacher01", "张老师", Roles.COUNSELOR));
+                ready.countDown();
+                try {
+                    start.await();
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+                try {
+                    service.approve(100L, null);
+                    return "OK";
+                } catch (BizException e) {
+                    return e.getMessage();
+                } finally {
+                    UserContext.clear();
+                }
+            }));
+        }
+        ready.await();
+        start.countDown();
+        int success = 0;
+        int quotaExhausted = 0;
+        java.util.List<String> messages = new java.util.ArrayList<>();
+        for (java.util.concurrent.Future<String> future : futures) {
+            String result = future.get();
+            if ("OK".equals(result)) {
+                success++;
+            } else {
+                messages.add(result);
+                if (result.contains("名额已用完")) {
+                    quotaExhausted++;
+                }
+            }
+        }
+        pool.shutdownNow();
+
+        assertThat(success).as(messages.toString()).isEqualTo(1);
+        assertThat(quotaExhausted).as(messages.toString()).isEqualTo(threads - 1);
+    }
+
+    @Test
     void submitRejectsInvalidCustomFieldValues() {
         UserContext.set(new UserContext.LoginUser(10L, "student", "学生", Roles.STUDENT));
         when(projectMapper.selectById(1L)).thenReturn(project);
@@ -446,6 +561,16 @@ class ApplicationServiceImplTest {
 
         assertThat(result.getId()).isEqualTo(100L);
         assertThat(result.getFormValues()).isNotNull();
+    }
+
+    private static Quota quota(int quotaNum, int usedNum) {
+        Quota q = new Quota();
+        q.setId(1L);
+        q.setProjectId(1L);
+        q.setDepartmentId(1L);
+        q.setQuotaNum(quotaNum);
+        q.setUsedNum(usedNum);
+        return q;
     }
 
     private static ApplicationSubmitRequest submitRequest(String reason) {

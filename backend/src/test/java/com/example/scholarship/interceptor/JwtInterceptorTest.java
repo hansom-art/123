@@ -112,6 +112,39 @@ class JwtInterceptorTest {
                 .extracting("code").isEqualTo(403);
     }
 
+    @Test
+    void rejectsMissingOrMalformedToken() {
+        when(request.getHeader("Authorization")).thenReturn(null);
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, new Object()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("未登录")
+                .extracting("code").isEqualTo(401);
+
+        when(request.getHeader("Authorization")).thenReturn("Basic abc");
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, new Object()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("未登录")
+                .extracting("code").isEqualTo(401);
+    }
+
+    @Test
+    void rejectsExpiredOrInvalidToken() {
+        when(jwtUtil.parseToken("token")).thenThrow(new io.jsonwebtoken.JwtException("expired"));
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, new Object()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("登录已失效")
+                .extracting("code").isEqualTo(401);
+    }
+
+    @Test
+    void optionsPreflightPassesWithoutToken() {
+        when(request.getMethod()).thenReturn("OPTIONS");
+        when(request.getHeader("Authorization")).thenReturn(null);
+
+        assertThat(interceptor.preHandle(request, response, new Object())).isTrue();
+    }
+
     private static User user(int role, int pwdVersion, int mustChange) {
         return user(role, pwdVersion, mustChange, 0);
     }

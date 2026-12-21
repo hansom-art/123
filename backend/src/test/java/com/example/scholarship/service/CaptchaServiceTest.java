@@ -1,4 +1,4 @@
-﻿package com.example.scholarship.service;
+package com.example.scholarship.service;
 
 import com.example.scholarship.dto.CaptchaVO;
 import com.example.scholarship.service.impl.CaptchaServiceImpl;

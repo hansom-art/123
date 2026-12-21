@@ -23,6 +23,26 @@ jobs:
       - name: Test
         working-directory: backend
         run: ./mvnw -B test
+      - name: Coverage gate (instruction >= 50%, branch report only)
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+
+          path = Path("target/site/jacoco/jacoco.csv")
+          rows = list(csv.DictReader(path.open(encoding="utf-8")))
+          inst_missed = sum(int(r["INSTRUCTION_MISSED"]) for r in rows)
+          inst_covered = sum(int(r["INSTRUCTION_COVERED"]) for r in rows)
+          branch_missed = sum(int(r["BRANCH_MISSED"]) for r in rows)
+          branch_covered = sum(int(r["BRANCH_COVERED"]) for r in rows)
+          inst_rate = inst_covered / (inst_covered + inst_missed)
+          branch_rate = branch_covered / (branch_covered + branch_missed)
+          print(f"Instruction coverage: {inst_rate:.1%} ({inst_covered}/{inst_covered + inst_missed})")
+          print(f"Branch coverage: {branch_rate:.1%} ({branch_covered}/{branch_covered + branch_missed})")
+          if inst_rate < 0.50:
+              raise SystemExit("Instruction coverage is below the 50% gate")
+          PY
       - name: Package
         working-directory: backend
         run: ./mvnw -B -DskipTests package
