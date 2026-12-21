@@ -79,6 +79,12 @@ const routes = [
         name: 'publicity',
         component: () => import('@/views/PublicityView.vue'),
         meta: { title: '公示公告' }
+      },
+      {
+        path: 'notifications',
+        name: 'notifications',
+        component: () => import('@/views/NotificationView.vue'),
+        meta: { title: '消息中心' }
       }
     ]
   },

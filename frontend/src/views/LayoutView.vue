@@ -55,26 +55,74 @@
           </div>
         </div>
 
-        <el-dropdown trigger="click" @command="handleUserCommand">
-          <div class="user-trigger" role="button" tabindex="0" aria-label="用户菜单">
-            <span class="avatar" aria-hidden="true">{{ avatarText }}</span>
-            <span class="user-name">{{ realName }}</span>
-            <el-tag size="small" effect="light">{{ roleText }}</el-tag>
-            <MenuIcon name="chevron" :size="14" />
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="password">
-                <MenuIcon name="lock" :size="16" />
-                <span class="dropdown-text">修改密码</span>
-              </el-dropdown-item>
-              <el-dropdown-item divided command="logout">
-                <MenuIcon name="logout" :size="16" />
-                <span class="dropdown-text">退出登录</span>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+        <div class="topbar-right">
+          <el-popover
+            v-model:visible="popoverVisible"
+            placement="bottom-end"
+            :width="340"
+            trigger="click"
+            @show="loadRecent"
+          >
+            <template #reference>
+              <el-badge
+                :value="unreadCount > 99 ? '99+' : unreadCount"
+                :hidden="unreadCount === 0"
+                class="bell-badge"
+              >
+                <button type="button" class="icon-btn" aria-label="消息通知">
+                  <MenuIcon name="bell" :size="20" />
+                </button>
+              </el-badge>
+            </template>
+            <div class="popover-wrap">
+              <div class="popover-head">
+                <span class="popover-title">消息通知</span>
+                <span class="popover-count">未读 {{ unreadCount }} 条</span>
+              </div>
+              <div v-if="recent.length === 0" class="popover-empty">暂无消息</div>
+              <div v-else class="popover-list">
+                <div
+                  v-for="item in recent"
+                  :key="item.id"
+                  class="pop-item"
+                  :class="{ unread: item.readFlag === 0 }"
+                  @click="handleNoticeClick(item)"
+                >
+                  <span class="pop-dot" :class="{ active: item.readFlag === 0 }" aria-hidden="true" />
+                  <div class="pop-main">
+                    <div class="pop-title">{{ item.title }}</div>
+                    <div class="pop-content">{{ item.content }}</div>
+                    <div class="pop-time num">{{ formatDateTime(item.createdAt) }}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="popover-foot">
+                <el-button link type="primary" @click="openAllNotifications">查看全部</el-button>
+              </div>
+            </div>
+          </el-popover>
+
+          <el-dropdown trigger="click" @command="handleUserCommand">
+            <div class="user-trigger" role="button" tabindex="0" aria-label="用户菜单">
+              <span class="avatar" aria-hidden="true">{{ avatarText }}</span>
+              <span class="user-name">{{ realName }}</span>
+              <el-tag size="small" effect="light">{{ roleText }}</el-tag>
+              <MenuIcon name="chevron" :size="14" />
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="password">
+                  <MenuIcon name="lock" :size="16" />
+                  <span class="dropdown-text">修改密码</span>
+                </el-dropdown-item>
+                <el-dropdown-item divided command="logout">
+                  <MenuIcon name="logout" :size="16" />
+                  <span class="dropdown-text">退出登录</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
       </header>
 
       <main class="main">
@@ -176,6 +224,12 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { changePasswordApi } from '@/api/auth'
+import {
+  getUnreadCount,
+  listNotifications,
+  markNotificationRead
+} from '@/api/notification'
+import { formatDateTime } from '@/utils/format'
 import MenuIcon from '@/components/MenuIcon.vue'
 import SideMenu from '@/components/SideMenu.vue'
 
@@ -224,7 +278,60 @@ function handleResize() {
 
 watch(() => route.path, () => {
   drawerOpen.value = false
+  refreshUnread()
 })
+
+const unreadCount = ref(0)
+const recent = ref([])
+const popoverVisible = ref(false)
+let notifyTimer = null
+
+async function refreshUnread() {
+  try {
+    const data = await getUnreadCount()
+    unreadCount.value = data && typeof data.count === 'number' ? data.count : 0
+  } catch (e) {
+    // 未读数刷新失败保持原值，不打扰用户
+  }
+}
+
+async function loadRecent() {
+  try {
+    const list = await listNotifications({})
+    recent.value = (Array.isArray(list) ? list : []).slice(0, 8)
+  } catch (e) {
+    recent.value = []
+  }
+}
+
+function noticeRoute(item) {
+  if (item.bizType === 'NOTICE') return '/publicity'
+  if (item.bizType === 'APPLICATION') return role.value === 0 ? '/applications' : '/application-query'
+  if (item.bizType === 'OBJECTION') return role.value === 3 ? '/notices' : '/publicity'
+  return ''
+}
+
+async function handleNoticeClick(item) {
+  if (item.readFlag === 0) {
+    try {
+      await markNotificationRead(item.id)
+      item.readFlag = 1
+      await refreshUnread()
+    } catch (e) {
+      // 标记失败不阻断跳转
+    }
+  }
+  popoverVisible.value = false
+  const target = noticeRoute(item)
+  if (target) {
+    router.push(target)
+  }
+}
+
+function openAllNotifications() {
+  popoverVisible.value = false
+  router.push('/notifications')
+}
 
 const MENUS = {
   0: [
@@ -354,10 +461,16 @@ onMounted(async () => {
   } catch (e) {
     // 拦截器已处理提示
   }
+  await refreshUnread()
+  notifyTimer = window.setInterval(refreshUnread, 60000)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  if (notifyTimer) {
+    window.clearInterval(notifyTimer)
+    notifyTimer = null
+  }
 })
 
 function openPasswordDialog() {
@@ -568,6 +681,133 @@ function handleLogout() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-2);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+.bell-badge :deep(.el-badge__content) {
+  border: none;
+}
+
+.popover-wrap {
+  margin: -4px 0;
+}
+
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--app-border-light);
+}
+
+.popover-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.popover-count {
+  font-size: 12px;
+  color: var(--app-text-3);
+}
+
+.popover-empty {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--app-text-3);
+}
+
+.popover-list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.pop-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--app-border-light);
+  cursor: pointer;
+}
+
+.pop-item:hover {
+  background: var(--app-bg);
+}
+
+.pop-item.unread .pop-title {
+  color: var(--app-primary);
+}
+
+.pop-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--app-border);
+  flex-shrink: 0;
+}
+
+.pop-dot.active {
+  background: var(--app-primary);
+}
+
+.pop-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pop-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.pop-content {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--app-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pop-time {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--app-text-3);
+}
+
+.popover-foot {
+  padding-top: 8px;
+  text-align: center;
 }
 
 .user-trigger {

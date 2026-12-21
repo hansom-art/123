@@ -34,10 +34,11 @@
 | 删除评议 | 删除评议小组与打分模块；建档改为老师审核并录入 A/B/C；`project.need_review` → `project_type` | **已完成，待验收**（39 接口 / 12 表 / 12 页面 / 62 学生） |
 | 学生管理 | 管理员在组织架构页分页查学生、转班、停用/启用、删除无历史数据学生 | **已完成，待验收**（45 接口 / 12 表 / 12 页面） |
 | 账号密码 | 本人改密、首次登录强制改密、管理员/辅导员重置密码、按班批量重置、按班批量停用/启用、学生账号独立页、看板学生数排除停用 | **已完成，待验收**（49 接口 / 12 表 / 13 页面） |
+| 站内消息 | CR-2026-010：notification 表 + 6 类事件通知 + 顶栏铃铛 + 消息中心页 | **已完成，待验收**（53 接口 / 13 表 / 14 页面） |
 
-> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.8，账号密码管理 + 批量操作 + 看板口径）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
+> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.9，账号密码管理 + 批量操作 + 站内消息）；变更过程见 `docs/需求变更说明-CR-2026-001-009.docx`；可行性报告见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
 >
-> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作，共 49 个接口 / 12 张表 / 13 个页面 / 65 个账号（62 学生）**。
+> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息，共 53 个接口 / 13 张表 / 14 个页面 / 65 个账号（62 学生）**。
 > 2026-12-02 删除评议（用户决策）：删除 `review` 表、评议小组/打分/完成评议 7 个接口、2 个页面、`role=1`、`is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消；新增 `project.project_type`（0 奖学金 / 1 建档）与 `application.final_level`（老师录入 A/B/C）；建档流程改为 `0→2→4/5→3→4`，公示结束按 `final_level` 写认定。
 > 2026-12-07 组织架构删除：新增 `DELETE /api/org/classes/{id}`（班内 0 学生）与 `DELETE /api/org/departments/{id}`（系下 0 班级 / 0 名额 / 0 辅导员），物理删除并释放唯一键；接口 39 → 41。
 > 2026-12-07 机器预审（CR-2026-002）：奖学金提交时自动跑规则预审，结果仅提示；新增 `POST /api/applications/{id}/auto-review`；`application` 加 3 字段；接口 41 → 42。
@@ -45,6 +46,7 @@
 > 2026-12-14 学生管理（CR-2026-005）：`GET /api/users` 分页、`PUT /api/users/{id}/class` 转班、`PUT /api/users/{id}/status` 停用/启用、`DELETE /api/users/{id}` 仅无历史数据可删；`user.status` 0 正常 / 1 停用，停用后登录与旧 token 均 403；接口 41 → 45，表数不变。
 > 2026-12-16 账号密码管理（CR-2026-006/007/008）：新增 `PUT /api/auth/password` 本人改密、首次登录强制改密（`user.must_change_password`）、管理员/辅导员重置密码 `PUT /api/users/{id}/password`、按班批量重置 `POST /api/users/password/reset-batch`、按班批量停用/启用 `POST /api/users/status/batch`；`user.pwd_version` 令旧 token 立即失效；新增 `/students` 学生账号页；接口 45 → 49，页面 12 → 13，表仍 12 张。
 > 2026-12-21 看板口径（CR-2026-009）：看板「学生数」只统计 `role=0` 且 `status != 1` 的正常学生，停用后的历史申请、已通过数、状态分布、名额与认定仍按原口径计入；接口/页面/表数不变。
+> 2026-12-21 站内消息（CR-2026-010）：新增 `notification` 表与 4 个消息接口（列表/未读数/单条已读/全部已读），6 类业务事件自动通知，顶栏铃铛 + `/notifications` 消息中心；接口 49 → 53，表 12 → 13，页面 13 → 14。
 > 2026-11-23 追加：① 补 `PUT /api/applications/{id}/review-done`（单份完成评议 1→2）；② 测试账号统一为**学号登录**、班级名统一为 `计算机24-x`。
 > 2026-11-25 阶段 5-A：`user.is_leader`、`project.need_review`、`project.require_poverty` 三列；新增「评议小组」接口与页面、辅导员「开始审核」0→2、完成评议限组长。
 > 2026-11-25 阶段 5-B：第 10 张表 `poverty_cert`（认定结果）；建档复用 `application`（建档项目 `need_review=1`）；材料上传 `POST /api/files` 与鉴权下载；励志奖学金提交时校验「建档通过」并自动回填等级；建档审核不占名额，公示结束写认定结果。
@@ -99,30 +101,31 @@
 │       │   │   └── PasswordConfig.java        # BCryptPasswordEncoder Bean
 │       │   ├── interceptor/JwtInterceptor.java# Bearer token 校验
 │       │   ├── util/JwtUtil.java              # JWT 生成 / 解析（HS256）
-│       │   ├── entity/                        # 12 张表实体（含 Department / ClassInfo / ProjectField / PovertyCert）
-│       │   ├── mapper/                        # 12 个 BaseMapper
-│       │   ├── dto/                           # 入参与出参（共 42 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO）
-│       │   ├── service/                       # 14 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User
-│       │   │   └── impl/                      # 14 个实现类
+│       │   ├── entity/                        # 13 张表实体（含 Department / ClassInfo / ProjectField / PovertyCert / Notification）
+│       │   ├── mapper/                        # 13 个 BaseMapper
+│       │   ├── dto/                           # 入参与出参（共 43 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO）
+│       │   ├── service/                       # 15 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User / Notification
+│       │   │   └── impl/                      # 15 个实现类
 │       │   ├── util/                          # JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 工作日）
 │       │   ├── scheduler/NoticeScheduler.java # 公示到期自动结束（每天 01:00）
-│       │   └── controller/                    # 12 个 Controller，共 49 个接口
+│       │   └── controller/                    # 13 个 Controller，共 53 个接口
 │       └── resources/
 │           ├── application.yml                # 端口、数据源、JWT、日志、springdoc
-│           └── db/init.sql                    # 建库 + 12 张表 + 65 个账号（62 学生）+ 演示数据
+│           ├── db/init.sql                    # 建库 + 13 张表 + 65 个账号（62 学生）+ 演示数据
+│           └── db/migration/                  # 增量 SQL（CR-2026-010-notification.sql）
 ├── frontend/                                  # Vue 3 前端
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js                         # 5173；AutoImport + 按需引入；故意不配 proxy
 │   └── src/
 │       ├── main.js / App.vue / styles/index.css
-│       ├── api/                               # request / auth / project / quota / application / notice / objection / org / poverty / file / stats / log / user
+│       ├── api/                               # request / auth / project / quota / application / notice / objection / org / poverty / file / stats / log / user / notification
 │       ├── router/index.js                    # 路由 + 登录守卫 + 角色拦截
 │       ├── store/user.js                      # Pinia：token / realName / role
 │       ├── utils/dict.js                      # 下拉选项、标签颜色、日志对象类型
 │       └── views/
 │           ├── LoginView.vue                  # /login
-│           ├── LayoutView.vue                 # 侧边菜单布局
+│           ├── LayoutView.vue                 # 壳层：侧边菜单 + 顶栏（铃铛/头像下拉）
 │           ├── HomeView.vue                   # /home
 │           ├── ProjectView.vue                # /projects（管理员）
 │           ├── QuotaView.vue                  # /quotas（管理员）
@@ -133,6 +136,7 @@
 │           ├── OrgView.vue                    # /org（管理员：系与班级 + 学生管理）
 │           ├── StudentAccountView.vue         # /students（辅导员 / 管理员：学生账号、重置密码、批量操作）
 │           ├── StatsView.vue                  # /stats（辅导员 / 管理员：统计看板）
+│           ├── NotificationView.vue           # /notifications（全部角色：消息中心）
 │           └── LogView.vue                    # /logs（管理员：操作日志查询）
 ├── review/                                    # 工程评审规范：总则 + 模块清单 + 模板 + 记录
 ├── docs/                                      # 可行性研究报告.docx、需求规格说明书.docx、会话记录
@@ -181,7 +185,7 @@ $env:DB_PASSWORD="<你的数据库密码>"
   -e "source C:/Users/ASUS-pc/WorkBuddy/project-1/backend/src/main/resources/db/init.sql"
 ```
 
-脚本会 **DROP 重建** 全部 **12 张表**，然后插入 **65 个账号**（11 个测试 + 44 个真实名单 + 10 个演示学生，全部为 **62 个学生**）、2 个系和 4 个班、**4 个演示项目**（励志奖学金 / 建档 / 国家奖学金 / 国家助学金，含表单配置）、**8 条名额 / 31 条申请 / 6 个公示批次 / 2 条异议 / 41 条操作日志 / 10 条认定**、7 条节假日，末尾 `SELECT` 自检。
+脚本会 **DROP 重建** 全部 **13 张表**，然后插入 **65 个账号**（11 个测试 + 44 个真实名单 + 10 个演示学生，全部为 **62 个学生**）、2 个系和 4 个班、**4 个演示项目**（励志奖学金 / 建档 / 国家奖学金 / 国家助学金，含表单配置）、**8 条名额 / 31 条申请 / 6 个公示批次 / 2 条异议 / 41 条操作日志 / 10 条认定**、7 条节假日，末尾 `SELECT` 自检。
 
 > 看到自检输出 `user_rows 65` 才算执行完整。如果只有建表、数据全空（表现为登录一律「用户名或密码错误」），说明脚本中途停了，直接重跑上面这条命令即可。
 
@@ -268,11 +272,16 @@ npm run dev
 
 ---
 
-## 六、数据库设计（12 张表）
+## 六、数据库设计（13 张表）
 
 所有表均含 `created_at`（默认当前时间）与 `deleted`（0 未删除 / 1 已删除，MyBatis-Plus 逻辑删除）。
 
-### 6.0 组织架构（阶段 7）与申请表单配置（阶段 8）
+### 6.0 组织架构（阶段 7）、申请表单配置（阶段 8）与站内消息
+
+| 表 | 字段 | 说明 |
+| --- | --- | --- |
+| `notification` | user_id / type / title / content / biz_type / biz_id / read_flag(0未读 1已读) | 站内消息（CR-2026-010）；每条只属于一个用户，只能操作本人数据 |
+| `project_field` | project_id / field_code / field_label / field_type / **mode**(0隐藏 1选填 2必填) / builtin / sort_no | 每个项目自己的申请表单；内置 `reason/gpa/rank/difficulty/material`，自定义字段 code 为 `c_` 前缀 |
 
 | 表 | 字段 | 说明 |
 | --- | --- | --- |
@@ -420,6 +429,7 @@ npm run dev
 
 | `/org` | `OrgView` | 3 | 组织架构：系/班增改删；学生名单导入；学生转班/停用/无历史删除 |
 | `/students` | `StudentAccountView` | 2 / 3 | 学生账号：正常/已停用页签、关键词与班级筛选、单个/按班重置密码、管理员按班批量停用/启用与单个启用 |
+| `/notifications` | `NotificationView` | 全部 | 消息中心：全部/未读筛选、单条标已读、全部标为已读；从顶栏铃铛「查看全部」进入 |
 | `/stats` | `StatsView` | 2 / 3 | 统计看板：项目切换、名额使用率、按系/按班、认定 A/B/C 分布（套餐 B） |
 | `/logs` | `LogView` | 3 | 操作日志查询：动作/对象/操作人/日期筛选 + 分页（套餐 B） |
 
@@ -427,7 +437,7 @@ npm run dev
 
 ---
 
-## 八、接口清单（49 个）
+## 八、接口清单（53 个）
 
 除 `POST /api/auth/login` 外，其余接口均需请求头 `Authorization: Bearer <token>`。首次登录或密码被重置后 `mustChangePassword=true`，仅放行 `/api/auth/me` 与 `/api/auth/password`。
 
@@ -701,6 +711,21 @@ npm run dev
 ```
 
 > 行号按 Excel 实际行号返回（表头是第 1 行）。学生列表在「组织架构」页下方「学生管理」区块（CR-2026-005），也可在班级行看学生数或用新账号登录验证。
+
+### 8.16 站内消息（4，CR-2026-010 新增）
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/notifications?onlyUnread=0\|1` | 登录用户（仅本人） | 本人最新 50 条通知；`onlyUnread=1` 只返回未读 |
+| GET | `/api/notifications/unread-count` | 登录用户（仅本人） | 本人未读数，返回 `{"count": n}` |
+| PUT | `/api/notifications/{id}/read` | 登录用户（仅本人） | 标记单条已读；他人通知 403，不存在 400 |
+| PUT | `/api/notifications/read-all` | 登录用户（仅本人） | 全部标为已读，返回 `{"updated": n}` |
+
+事件触发（发送失败只记录日志，不影响主业务事务）：
+- 提交申请 → 通知学生所在系辅导员（role=2、department_id 匹配、未停用）；
+- 审核通过/驳回（含批量审核每条成功项）→ 通知申请学生，驳回含项目名与原因；
+- 发起公示 → 通知进入公示的学生；结束公示（手动/定时/惰性补偿）→ 通知相关学生；
+- 提交异议 → 通知管理员（role=3、未停用）；异议处理完成 → 通知提出异议的学生。
 
 ### curl 示例
 
@@ -998,7 +1023,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 机器规则预审 | **已完成，待验收** | 奖学金提交自动预审 + 手动重跑；结果仅提示；3 字段；接口 41 → 42 |
 | 名额手工下达 | **已完成，待验收** | 删除系统计算与试算；按系手填，合计必须等于总名额；接口 42 → 41 |
 | 学生管理 | **已完成，待验收** | 组织架构页内嵌：学生分页（关键词/班级/状态）、转班（只改 class_name）、停用/启用（停用后 403）、仅无历史数据可删除；接口 41 → 45 |
-| 代码测试 | **已完成（指令覆盖率 58.6%）** | JUnit 5 + Mockito + JaCoCo；15 个测试类 / 117 用例；分支 48.6%，报告见 `docs/测试覆盖率报告.md` |
+| 代码测试 | **已完成（指令覆盖率 60.2%）** | JUnit 5 + Mockito + JaCoCo；16 个测试类 / 128 用例；分支 49.2%，报告见 `docs/测试覆盖率报告.md` |
 | 用户改密 | 不做 | 学生列表已在组织架构页（CR-2026-005），但没有改密/重置入口；账号密码固定 123456，答辩需说明 |
 | 统计口径限制 | 按已登记班级 | 未在 `class_info` 登记的班级不计入；认定分布取最新学年；看板不提供导出与下钻 |
 | 自定义字段检索 | 不支持 | 值存 JSON，只能展示不能按自定义字段筛选/统计；需要时拆值表 |
@@ -1013,8 +1038,8 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 文件 | 说明 |
 | --- | --- |
 | `docs/可行性研究报告-v2.docx` | v2.1，9 章 9 表 |
-| `docs/需求规格说明书-v2.docx` | v2.8，当前需求基线 |
-| `docs/测试报告-v2.docx` | v2.6，含 117 个单元测试与覆盖率 |
+| `docs/需求规格说明书-v2.docx` | v2.9，当前需求基线 |
+| `docs/测试报告-v2.docx` | v2.6，含 128 个单元测试与覆盖率 |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |

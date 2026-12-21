@@ -20,6 +20,7 @@ import com.example.scholarship.mapper.ObjectionMapper;
 import com.example.scholarship.mapper.ProjectMapper;
 import com.example.scholarship.mapper.QuotaMapper;
 import com.example.scholarship.mapper.UserMapper;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -38,6 +39,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -61,6 +63,8 @@ class ObjectionServiceImplTest {
     private OperationLogService operationLogService;
     @Mock
     private OrgService orgService;
+    @Mock
+    private NotificationService notificationService;
 
     private ObjectionServiceImpl service;
 
@@ -71,7 +75,7 @@ class ObjectionServiceImplTest {
         TableInfoHelper.initTableInfo(assistant, Application.class);
         TableInfoHelper.initTableInfo(assistant, Quota.class);
         service = new ObjectionServiceImpl(objectionMapper, applicationMapper, noticeMapper, projectMapper,
-                userMapper, quotaMapper, operationLogService, orgService);
+                userMapper, quotaMapper, operationLogService, orgService, notificationService);
         UserContext.set(new UserContext.LoginUser(10L, "student", "学生", Roles.STUDENT));
     }
 
@@ -100,6 +104,11 @@ class ObjectionServiceImplTest {
         when(objectionMapper.selectById(9L)).thenReturn(saved);
         when(userMapper.selectById(10L)).thenReturn(user());
         when(projectMapper.selectById(1L)).thenReturn(project());
+        User admin = new User();
+        admin.setId(1L);
+        admin.setRole(Roles.ADMIN);
+        admin.setStatus(0);
+        when(userMapper.selectList(any())).thenReturn(java.util.List.of(admin));
 
         ObjectionCreateRequest request = new ObjectionCreateRequest();
         request.setApplicationId(100L);
@@ -109,6 +118,8 @@ class ObjectionServiceImplTest {
         assertThat(result.getId()).isEqualTo(9L);
         verify(objectionMapper).insert(any());
         verify(operationLogService).record("提交异议", "OBJECTION", 9L, null, 0, "成绩计算有误");
+        verify(notificationService).sendToUsers(eq(List.of(1L)), eq("OBJECTION_SUBMITTED"), eq("新的异议待处理"),
+                org.mockito.ArgumentMatchers.contains("测试项目"), eq("OBJECTION"), eq(9L));
     }
 
     @Test
@@ -145,6 +156,8 @@ class ObjectionServiceImplTest {
 
         assertThat(result.getStatus()).isEqualTo(1);
         verify(operationLogService).record("处理异议-维持原判", "OBJECTION", 9L, 0, 1, "维持原结果");
+        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("异议处理结果"),
+                org.mockito.ArgumentMatchers.contains("维持原判"), eq("OBJECTION"), eq(9L));
     }
 
     @Test
@@ -168,6 +181,8 @@ class ObjectionServiceImplTest {
         assertThat(result.getStatus()).isEqualTo(2);
         verify(quotaMapper).update(any(), any());
         verify(operationLogService).record("处理异议-改判", "OBJECTION", 9L, 0, 2, "改判驳回");
+        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("异议处理结果"),
+                org.mockito.ArgumentMatchers.contains("改判"), eq("OBJECTION"), eq(9L));
     }
 
     private static ObjectionCreateRequest request() {

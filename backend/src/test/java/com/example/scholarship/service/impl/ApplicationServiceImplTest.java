@@ -15,6 +15,7 @@ import com.example.scholarship.mapper.ProjectMapper;
 import com.example.scholarship.mapper.QuotaMapper;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.AutoReviewService;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
 import com.example.scholarship.service.PovertyService;
@@ -69,6 +70,8 @@ class ApplicationServiceImplTest {
     @Mock
     private AutoReviewService autoReviewService;
     @Mock
+    private NotificationService notificationService;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private ApplicationServiceImpl service;
@@ -85,7 +88,7 @@ class ApplicationServiceImplTest {
 
         service = new ApplicationServiceImpl(applicationMapper, projectMapper, userMapper, quotaMapper,
                 operationLogService, povertyService, orgService, projectFieldService,
-                autoReviewService, new ObjectMapper(), transactionManager);
+                autoReviewService, notificationService, new ObjectMapper(), transactionManager);
         UserContext.set(new UserContext.LoginUser(2L, "teacher01", "辅导员", Roles.COUNSELOR));
 
         counselor = new User();
@@ -171,6 +174,8 @@ class ApplicationServiceImplTest {
         assertThat(result.getStatus()).isEqualTo(4);
         verify(quotaMapper).update(any(), any());
         verify(operationLogService).record("审核通过", "APPLICATION", 100L, 2, 4, null);
+        verify(notificationService).send(eq(10L), eq("APPLICATION_APPROVED"), eq("审核通过"),
+                org.mockito.ArgumentMatchers.contains("测试项目"), eq("APPLICATION"), eq(100L));
     }
 
     @Test
@@ -241,6 +246,8 @@ class ApplicationServiceImplTest {
 
         assertThat(result.getStatus()).isEqualTo(5);
         verify(operationLogService).record("审核驳回", "APPLICATION", 100L, 2, 5, "材料不完整");
+        verify(notificationService).send(eq(10L), eq("APPLICATION_REJECTED"), eq("审核驳回"),
+                org.mockito.ArgumentMatchers.contains("材料不完整"), eq("APPLICATION"), eq(100L));
     }
 
     @Test
@@ -304,12 +311,16 @@ class ApplicationServiceImplTest {
         });
         when(applicationMapper.selectById(100L)).thenReturn(application(100L, 0));
         when(projectMapper.selectById(1L)).thenReturn(project);
+        when(userMapper.selectList(any())).thenReturn(List.of(counselor));
 
         ApplicationVO result = service.submit(submitRequest("理由"));
 
         assertThat(result.getId()).isEqualTo(100L);
         verify(applicationMapper).insert(any());
         verify(operationLogService).record("提交申请", "APPLICATION", 100L, null, 0, null);
+        verify(notificationService).sendToUsers(eq(List.of(2L)), eq("APPLICATION_SUBMITTED"),
+                eq("新的申请待审核"), org.mockito.ArgumentMatchers.contains("测试学生"),
+                eq("APPLICATION"), any());
     }
 
     @Test

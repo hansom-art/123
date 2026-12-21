@@ -21,8 +21,11 @@ import com.example.scholarship.mapper.ProjectMapper;
 import com.example.scholarship.mapper.QuotaMapper;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.ObjectionService;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -43,6 +46,7 @@ import java.util.stream.Collectors;
 @Service
 public class ObjectionServiceImpl implements ObjectionService {
 
+    private static final Logger log = LoggerFactory.getLogger(ObjectionServiceImpl.class);
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
     private final ObjectionMapper objectionMapper;
@@ -53,11 +57,13 @@ public class ObjectionServiceImpl implements ObjectionService {
     private final QuotaMapper quotaMapper;
     private final OperationLogService operationLogService;
     private final OrgService orgService;
+    private final NotificationService notificationService;
 
     public ObjectionServiceImpl(ObjectionMapper objectionMapper, ApplicationMapper applicationMapper,
                                 NoticeMapper noticeMapper, ProjectMapper projectMapper,
                                 UserMapper userMapper, QuotaMapper quotaMapper,
-                                OperationLogService operationLogService, OrgService orgService) {
+                                OperationLogService operationLogService, OrgService orgService,
+                                NotificationService notificationService) {
         this.orgService = orgService;
         this.objectionMapper = objectionMapper;
         this.applicationMapper = applicationMapper;
@@ -66,6 +72,7 @@ public class ObjectionServiceImpl implements ObjectionService {
         this.userMapper = userMapper;
         this.quotaMapper = quotaMapper;
         this.operationLogService = operationLogService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -117,6 +124,7 @@ public class ObjectionServiceImpl implements ObjectionService {
 
         operationLogService.record("提交异议", "OBJECTION", objection.getId(), null, 0,
                 request.getContent().trim());
+        notifyAdmins(application, objection, request.getContent().trim());
         return toVO(objectionMapper.selectById(objection.getId()));
     }
 
@@ -173,8 +181,43 @@ public class ObjectionServiceImpl implements ObjectionService {
         if (result == 2) {
             operationLogService.record("异议改判", "APPLICATION", objection.getApplicationId(), 3, 5, opinion);
         }
+        try {
+            String content = result == 2
+                    ? "你的异议已改判：申请被驳回并回退名额；处理意见：" + opinion
+                    : "你的异议已处理：维持原判；处理意见：" + opinion;
+            notificationService.send(objection.getStudentId(), "OBJECTION_HANDLED", "异议处理结果",
+                    content, "OBJECTION", objection.getId());
+        } catch (Exception e) {
+            log.warn("异议处理通知发送失败: {}", e.getMessage());
+        }
 
         return toVO(objectionMapper.selectById(id));
+    }
+
+    // ------------------------------------------------------------------ 站内通知（失败不影响主业务）
+
+    /** 学生提交异议后通知全部未停用管理员（role=3） */
+    private void notifyAdmins(Application application, Objection objection, String content) {
+        try {
+            List<User> admins = userMapper.selectList(Wrappers.<User>lambdaQuery()
+                    .eq(User::getRole, Roles.ADMIN));
+            if (admins == null || admins.isEmpty()) {
+                return;
+            }
+            List<Long> ids = admins.stream()
+                    .filter(u -> u.getStatus() == null || u.getStatus() != 1)
+                    .map(User::getId)
+                    .toList();
+            Project project = projectMapper.selectById(application.getProjectId());
+            String projectName = project == null ? "评审项目" : project.getName();
+            UserContext.LoginUser login = UserContext.get();
+            String studentName = login == null ? "学生" : login.realName();
+            notificationService.sendToUsers(ids, "OBJECTION_SUBMITTED", "新的异议待处理",
+                    "学生 " + studentName + " 对「" + projectName + "」提出异议：" + content,
+                    "OBJECTION", objection.getId());
+        } catch (Exception e) {
+            log.warn("提交异议通知发送失败: {}", e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ 内部方法

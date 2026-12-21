@@ -16,6 +16,7 @@ import com.example.scholarship.mapper.NoticeMapper;
 import com.example.scholarship.mapper.ObjectionMapper;
 import com.example.scholarship.mapper.ProjectMapper;
 import com.example.scholarship.mapper.UserMapper;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.PovertyService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -34,6 +35,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -58,6 +60,8 @@ class NoticeServiceImplTest {
     private OperationLogService operationLogService;
     @Mock
     private PovertyService povertyService;
+    @Mock
+    private NotificationService notificationService;
 
     private NoticeServiceImpl service;
 
@@ -67,7 +71,7 @@ class NoticeServiceImplTest {
         TableInfoHelper.initTableInfo(assistant, Notice.class);
         TableInfoHelper.initTableInfo(assistant, Application.class);
         service = new NoticeServiceImpl(noticeMapper, objectionMapper, applicationMapper, projectMapper,
-                userMapper, holidayMapper, operationLogService, povertyService);
+                userMapper, holidayMapper, operationLogService, povertyService, notificationService);
         UserContext.set(new UserContext.LoginUser(1L, "admin01", "管理员", Roles.ADMIN));
     }
 
@@ -86,6 +90,7 @@ class NoticeServiceImplTest {
         Application approved = new Application();
         approved.setId(100L);
         approved.setProjectId(1L);
+        approved.setStudentId(10L);
         approved.setStatus(4);
         when(applicationMapper.selectList(any())).thenReturn(List.of(approved), List.of());
         when(holidayMapper.selectList(any())).thenReturn(List.of());
@@ -109,6 +114,8 @@ class NoticeServiceImplTest {
         assertThat(result.getStatus()).isZero();
         verify(applicationMapper).update(any(), any());
         verify(operationLogService, times(2)).record(any(), any(), any(), any(), any(), any());
+        verify(notificationService).sendToUsers(eq(List.of(10L)), eq("NOTICE_START"), eq("公示开始"),
+                org.mockito.ArgumentMatchers.contains("2026-12-07"), eq("NOTICE"), eq(9L));
     }
 
     @Test
@@ -163,6 +170,27 @@ class NoticeServiceImplTest {
 
         assertThat(count).isEqualTo(1);
         assertThat(expired.getStatus()).isEqualTo(1);
+    }
+
+    @Test
+    void closeNotifiesStudentsWhoseApplicationsClosed() {
+        Notice notice = notice(9L, 0);
+        when(noticeMapper.selectById(9L)).thenReturn(notice);
+        when(applicationMapper.selectList(any())).thenReturn(List.of());
+        when(applicationMapper.update(any(), any())).thenReturn(2);
+        Application toClose = new Application();
+        toClose.setId(100L);
+        toClose.setProjectId(1L);
+        toClose.setStudentId(10L);
+        toClose.setStatus(3);
+        when(applicationMapper.selectList(any())).thenReturn(List.of(toClose));
+        when(projectMapper.selectById(1L)).thenReturn(project());
+        when(objectionMapper.selectCount(any())).thenReturn(0L);
+
+        service.close(9L);
+
+        verify(notificationService).send(eq(10L), eq("NOTICE_END"), eq("公示结束"),
+                org.mockito.ArgumentMatchers.contains("测试项目"), eq("NOTICE"), eq(9L));
     }
 
     private static Project project() {

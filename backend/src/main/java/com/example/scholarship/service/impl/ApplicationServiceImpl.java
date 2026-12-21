@@ -29,8 +29,11 @@ import com.example.scholarship.service.ApplicationService;
 import com.example.scholarship.service.AutoReviewService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.PovertyService;
 import com.example.scholarship.service.ProjectFieldService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -56,6 +59,7 @@ import java.util.stream.Collectors;
 @Service
 public class ApplicationServiceImpl implements ApplicationService {
 
+    private static final Logger log = LoggerFactory.getLogger(ApplicationServiceImpl.class);
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final long DEFAULT_PAGE_SIZE = 10;
     private static final long MAX_PAGE_SIZE = 100;
@@ -69,6 +73,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final OrgService orgService;
     private final ProjectFieldService projectFieldService;
     private final AutoReviewService autoReviewService;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
     /** 批量审核用：每条申请一个独立事务，避免一条失败拖垮整批 */
     private final TransactionTemplate transactionTemplate;
@@ -82,6 +87,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                                   OrgService orgService,
                                   ProjectFieldService projectFieldService,
                                   AutoReviewService autoReviewService,
+                                  NotificationService notificationService,
                                   ObjectMapper objectMapper,
                                   PlatformTransactionManager transactionManager) {
         this.applicationMapper = applicationMapper;
@@ -93,6 +99,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         this.orgService = orgService;
         this.projectFieldService = projectFieldService;
         this.autoReviewService = autoReviewService;
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -138,6 +145,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         operationLogService.record("提交申请", "APPLICATION", application.getId(), null, 0, null);
+        notifyCounselors(student, project, application.getId());
         return toVO(applicationMapper.selectById(application.getId()), project, student);
     }
 
@@ -310,6 +318,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .set(Application::getRejectReason, null));
         operationLogService.record("审核通过", "APPLICATION", id, 2, 4,
                 povertyProject ? Dicts.difficulty(finalLevel) : null);
+        notifyApproved(application, project, finalLevel);
         return toVO(applicationMapper.selectById(id), project, student);
     }
 
@@ -365,6 +374,7 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .set(Application::getActiveFlag, null)
                 .set(Application::getRejectReason, opinion));
         operationLogService.record("审核驳回", "APPLICATION", id, 2, 5, opinion);
+        notifyRejected(application, opinion);
         return toVO(applicationMapper.selectById(id),
                 projectMapper.selectById(application.getProjectId()), student);
     }
@@ -488,6 +498,56 @@ public class ApplicationServiceImpl implements ApplicationService {
         ApplicationVO vo = toVO(application, project, student);
         vo.setFormValues(buildFormValues(application, project));
         return vo;
+    }
+
+    // ------------------------------------------------------------------ 站内通知（失败不影响主业务）
+
+    /** 学生提交申请后通知所在系辅导员（role=2、department_id 匹配、未停用） */
+    private void notifyCounselors(User student, Project project, Long applicationId) {
+        try {
+            Long deptId = orgService.departmentOfStudent(student.getId());
+            if (deptId == null) {
+                return;
+            }
+            List<User> counselors = userMapper.selectList(Wrappers.<User>lambdaQuery()
+                    .eq(User::getRole, Roles.COUNSELOR)
+                    .eq(User::getDepartmentId, deptId));
+            if (counselors == null || counselors.isEmpty()) {
+                return;
+            }
+            List<Long> ids = counselors.stream()
+                    .filter(u -> u.getStatus() == null || u.getStatus() != 1)
+                    .map(User::getId)
+                    .toList();
+            notificationService.sendToUsers(ids, "APPLICATION_SUBMITTED", "新的申请待审核",
+                    "学生 " + student.getRealName() + " 提交了「" + project.getName() + "」的申请",
+                    "APPLICATION", applicationId);
+        } catch (Exception e) {
+            log.warn("提交申请通知发送失败: {}", e.getMessage());
+        }
+    }
+
+    private void notifyApproved(Application application, Project project, Integer finalLevel) {
+        try {
+            String levelText = finalLevel == null ? "" : "，认定等级：" + Dicts.difficulty(finalLevel);
+            notificationService.send(application.getStudentId(), "APPLICATION_APPROVED", "审核通过",
+                    "你在「" + project.getName() + "」的申请已通过审核" + levelText,
+                    "APPLICATION", application.getId());
+        } catch (Exception e) {
+            log.warn("审核通过通知发送失败: {}", e.getMessage());
+        }
+    }
+
+    private void notifyRejected(Application application, String opinion) {
+        try {
+            Project project = projectMapper.selectById(application.getProjectId());
+            String projectName = project == null ? "评审项目" : project.getName();
+            notificationService.send(application.getStudentId(), "APPLICATION_REJECTED", "审核驳回",
+                    "你在「" + projectName + "」的申请被驳回，原因：" + opinion,
+                    "APPLICATION", application.getId());
+        } catch (Exception e) {
+            log.warn("审核驳回通知发送失败: {}", e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ 内部方法

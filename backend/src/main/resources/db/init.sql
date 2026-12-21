@@ -3,7 +3,7 @@
 -- 用法（在项目根目录执行；PowerShell 不支持 "<" 重定向）：
 --   & 'E:\SQL\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p123456 --default-character-set=utf8mb4 `
 --     -e "source C:/Users/ASUS-pc/WorkBuddy/project-1/backend/src/main/resources/db/init.sql"
--- 注意：会 DROP 重建全部 12 张表；第 12 节是演示数据（账号 55 → 65），整段可删
+-- 注意：会 DROP 重建全部 13 张表；第 12 节是演示数据（账号 55 → 65），整段可删
 --      初始密码均为 123456，库内存 BCrypt 密文
 -- ============================================================
 
@@ -15,6 +15,7 @@ CREATE DATABASE IF NOT EXISTS `scholarship`
 USE `scholarship`;
 
 -- 2. 清表（顺序不重要，本项目未建物理外键）
+DROP TABLE IF EXISTS `notification`;
 DROP TABLE IF EXISTS `project_field`;
 DROP TABLE IF EXISTS `class_info`;
 DROP TABLE IF EXISTS `department`;
@@ -262,6 +263,26 @@ CREATE TABLE `poverty_cert`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci COMMENT ='家庭经济困难认定结果表';
+
+-- 7.5.1 站内消息（CR-2026-010）：每条通知只属于一个用户，仅操作本人数据
+CREATE TABLE `notification`
+(
+    `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `user_id`    BIGINT UNSIGNED NOT NULL COMMENT '接收人 user id',
+    `type`       VARCHAR(50)     NOT NULL COMMENT '事件类型：APPLICATION_SUBMITTED/APPROVED/REJECTED/NOTICE_START/NOTICE_END/OBJECTION_SUBMITTED/OBJECTION_HANDLED',
+    `title`      VARCHAR(100)    NOT NULL COMMENT '标题',
+    `content`    VARCHAR(500)    NOT NULL COMMENT '内容',
+    `biz_type`   VARCHAR(20)              DEFAULT NULL COMMENT '业务类型：APPLICATION/NOTICE/OBJECTION',
+    `biz_id`     BIGINT UNSIGNED          DEFAULT NULL COMMENT '业务 id',
+    `read_flag`  TINYINT         NOT NULL DEFAULT 0 COMMENT '0未读 1已读',
+    `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `deleted`    TINYINT         NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_read` (`user_id`, `read_flag`),
+    KEY `idx_user_created` (`user_id`, `created_at`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci COMMENT ='站内消息表';
 
 -- 7.9 组织架构种子：2 个系、4 个班（专业只体现在班级名里）
 INSERT INTO `department` (`id`, `name`)

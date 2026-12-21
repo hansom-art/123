@@ -21,10 +21,13 @@ import com.example.scholarship.mapper.ObjectionMapper;
 import com.example.scholarship.mapper.ProjectMapper;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.NoticeService;
+import com.example.scholarship.service.NotificationService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.PovertyService;
 import com.example.scholarship.util.MaskUtil;
 import com.example.scholarship.util.WorkdayUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,7 @@ import java.util.stream.Collectors;
 @Service
 public class NoticeServiceImpl implements NoticeService {
 
+    private static final Logger log = LoggerFactory.getLogger(NoticeServiceImpl.class);
     private static final int PUBLICITY_WORKDAYS = 5;
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
 
@@ -56,11 +60,13 @@ public class NoticeServiceImpl implements NoticeService {
     private final HolidayMapper holidayMapper;
     private final OperationLogService operationLogService;
     private final PovertyService povertyService;
+    private final NotificationService notificationService;
 
     public NoticeServiceImpl(NoticeMapper noticeMapper, ObjectionMapper objectionMapper,
                              ApplicationMapper applicationMapper, ProjectMapper projectMapper,
                              UserMapper userMapper, HolidayMapper holidayMapper,
-                             OperationLogService operationLogService, PovertyService povertyService) {
+                             OperationLogService operationLogService, PovertyService povertyService,
+                             NotificationService notificationService) {
         this.noticeMapper = noticeMapper;
         this.objectionMapper = objectionMapper;
         this.applicationMapper = applicationMapper;
@@ -69,6 +75,7 @@ public class NoticeServiceImpl implements NoticeService {
         this.holidayMapper = holidayMapper;
         this.operationLogService = operationLogService;
         this.povertyService = povertyService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -120,6 +127,14 @@ public class NoticeServiceImpl implements NoticeService {
         for (Application application : approved) {
             operationLogService.record("发起公示", "APPLICATION", application.getId(), 4, 3,
                     "批次 #" + notice.getId());
+        }
+        try {
+            List<Long> studentIds = approved.stream().map(Application::getStudentId).toList();
+            notificationService.sendToUsers(studentIds, "NOTICE_START", "公示开始",
+                    "「" + project.getName() + "」已开始公示，可在公示公告查看，公示期 " + start + " 至 " + end,
+                    "NOTICE", notice.getId());
+        } catch (Exception e) {
+            log.warn("发起公示通知发送失败: {}", e.getMessage());
         }
 
         return toVO(noticeMapper.selectById(notice.getId()), true);
@@ -210,6 +225,13 @@ public class NoticeServiceImpl implements NoticeService {
             Project project = projectMapper.selectById(application.getProjectId());
             if (project != null && project.getProjectType() != null && project.getProjectType() == 1) {
                 povertyService.certify(application, project);
+            }
+            try {
+                String projectName = project == null ? "评审项目" : project.getName();
+                notificationService.send(application.getStudentId(), "NOTICE_END", "公示结束",
+                        "「" + projectName + "」公示已结束，结果已确定", "NOTICE", notice.getId());
+            } catch (Exception e) {
+                log.warn("结束公示通知发送失败: {}", e.getMessage());
             }
         }
         return updated;
