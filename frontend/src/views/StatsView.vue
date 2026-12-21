@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="stats">
     <el-card shadow="never" class="page-card">
       <div class="toolbar">
@@ -193,7 +193,7 @@ function percent(count) {
 
 .label {
   font-size: 14px;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .project-select {
@@ -202,7 +202,7 @@ function percent(count) {
 
 .muted {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .tip {
@@ -217,7 +217,7 @@ function percent(count) {
 }
 
 .stat-card {
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--app-border-light);
   border-radius: 8px;
   padding: 14px 16px;
   background: #fff;
@@ -225,19 +225,19 @@ function percent(count) {
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .stat-value {
   margin: 8px 0 6px;
   font-size: 26px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .stat-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .stat-progress {
@@ -247,7 +247,7 @@ function percent(count) {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
   margin: 20px 0 10px;
 }
 
@@ -255,7 +255,7 @@ function percent(count) {
   margin-left: 10px;
   font-weight: 400;
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .rate-cell {
@@ -271,7 +271,7 @@ function percent(count) {
 .rate-text {
   width: 40px;
   font-size: 12px;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .status-table {

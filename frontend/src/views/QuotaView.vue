@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
       <span class="label">评审项目</span>
@@ -178,7 +178,7 @@ async function handleSave() {
 
 .label {
   font-size: 14px;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .project-select {
@@ -187,7 +187,7 @@ async function handleSave() {
 
 .muted {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .tip {
@@ -203,11 +203,11 @@ async function handleSave() {
 }
 
 .ok {
-  color: #67c23a;
+  color: var(--app-success);
 }
 
 .danger {
-  color: #f56c6c;
+  color: var(--app-danger);
 }
 
 .rows-table {

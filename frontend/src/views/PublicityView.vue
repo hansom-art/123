@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
       <span class="muted">姓名全显、学号脱敏（如 ******2102）；公示期内可对本人申请提异议</span>
@@ -176,12 +176,12 @@ async function handleObjection() {
 
 .muted {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .detail-table {

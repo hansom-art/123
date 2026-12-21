@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
       <span class="muted">公示期 5 个工作日，期间学生可提异议</span>
@@ -318,7 +318,7 @@ function objectionType(status) {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
   margin: 16px 0 10px;
 }
 
@@ -328,17 +328,17 @@ function objectionType(status) {
 
 .muted {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   margin-top: 4px;
 }
 
 .danger {
-  color: #f56c6c;
+  color: var(--app-danger);
 }
 
 .full {

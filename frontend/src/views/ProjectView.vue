@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
       <el-select v-model="filterStatus" placeholder="全部状态" clearable class="filter" @change="load">
@@ -467,13 +467,13 @@ async function changeStatus(row, status) {
 
 .time {
   font-size: 13px;
-  color: #606266;
+  color: var(--app-text-2);
   line-height: 1.6;
 }
 
 .muted {
   font-size: 13px;
-  color: #c0c4cc;
+  color: var(--app-text-3);
 }
 
 .ml {
@@ -482,7 +482,7 @@ async function changeStatus(row, status) {
 
 .copy-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   line-height: 1.6;
 }
 
@@ -503,9 +503,9 @@ async function changeStatus(row, status) {
 
 .field-label.builtin {
   font-size: 13px;
-  color: #606266;
-  background: #f5f7fa;
-  border: 1px solid #e4e7ed;
+  color: var(--app-text-2);
+  background: var(--app-bg);
+  border: 1px solid var(--app-border);
   border-radius: 4px;
   padding: 6px 11px;
 }

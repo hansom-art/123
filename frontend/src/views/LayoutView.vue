@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-container class="layout">
     <el-aside width="210px" class="aside">
       <div class="brand">奖助学金评审</div>
@@ -245,7 +245,7 @@ function handleLogout() {
 }
 
 .menu :deep(.el-menu-item) {
-  color: #c0c4cc;
+  color: var(--app-text-3);
 }
 
 .menu :deep(.el-menu-item:hover) {
@@ -254,7 +254,7 @@ function handleLogout() {
 }
 
 .menu :deep(.el-menu-item.is-active) {
-  background: #409eff;
+  background: var(--app-primary);
   color: #fff;
 }
 
@@ -263,13 +263,13 @@ function handleLogout() {
   align-items: center;
   justify-content: space-between;
   background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .page-title {
   font-size: 16px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .user-area {
@@ -280,11 +280,11 @@ function handleLogout() {
 
 .name {
   font-size: 14px;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .main {
-  background: #f5f7fa;
+  background: var(--app-bg);
   padding: 16px;
 }
 
@@ -295,6 +295,6 @@ function handleLogout() {
 .pwd-hint {
   margin-top: -4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 </style>

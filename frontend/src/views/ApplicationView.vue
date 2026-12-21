@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
       <span class="muted">同一项目仅保留一条有效申请，撤回或驳回后可重新提交</span>
@@ -512,12 +512,12 @@ async function handleWithdraw(row) {
 
 .muted {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   margin-top: 6px;
 }
 
@@ -533,7 +533,7 @@ async function handleWithdraw(row) {
 }
 
 .reject {
-  color: #f56c6c;
+  color: var(--app-danger);
 }
 
 .full {

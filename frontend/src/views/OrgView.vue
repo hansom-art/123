@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <el-alert
       type="info"
@@ -763,7 +763,7 @@ async function handleImport() {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .head-actions {
@@ -779,13 +779,13 @@ async function handleImport() {
 
 .muted {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   font-weight: normal;
 }
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .import-actions {
@@ -802,9 +802,9 @@ async function handleImport() {
 .drop-zone {
   margin-top: 12px;
   padding: 22px 16px;
-  border: 1px dashed #c0c4cc;
+  border: 1px dashed var(--app-text-3);
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--app-bg);
   text-align: center;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
@@ -812,37 +812,37 @@ async function handleImport() {
 
 .drop-zone:hover,
 .drop-zone.dragging {
-  border-color: #409eff;
-  background: #ecf5ff;
+  border-color: var(--app-primary);
+  background: var(--app-primary-weak);
 }
 
 .drop-title {
   font-size: 14px;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .drop-link {
   margin-left: 4px;
-  color: #409eff;
+  color: var(--app-primary);
 }
 
 .drop-sub {
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .drop-file {
   margin-top: 10px;
   font-size: 13px;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .small-title {
   margin: 14px 0 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .full {

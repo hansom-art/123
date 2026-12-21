@@ -2,6 +2,74 @@
   box-sizing: border-box;
 }
 
+/* 设计 token：学术蓝 + 金色点缀 */
+:root {
+  --app-primary: #1E5BB8;
+  --app-primary-weak: #EAF1FC;
+  --app-accent: #C8963E;
+  --app-bg: #F4F6FA;
+  --app-surface: #FFFFFF;
+  --app-border: #E5E9F0;
+  --app-border-light: #EEF1F6;
+  --app-text: #1F2937;
+  --app-text-2: #5B6577;
+  --app-text-3: #8A94A6;
+  --app-success: #2E9E6B;
+  --app-warning: #D98E04;
+  --app-danger: #D64545;
+  --app-radius-s: 8px;
+  --app-radius-m: 12px;
+  --app-radius-l: 16px;
+  --app-shadow-1: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+  --app-shadow-2: 0 4px 12px rgba(16, 24, 40, .08);
+}
+
+/* 覆盖 Element Plus 主题变量（html:root 提高优先级，确保晚于按需样式加载也生效） */
+html:root {
+  --el-color-primary: var(--app-primary);
+  --el-color-primary-light-3: color-mix(in srgb, var(--app-primary) 70%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--app-primary) 50%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--app-primary) 30%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--app-primary) 20%, #fff);
+  --el-color-primary-light-9: var(--app-primary-weak);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--app-primary) 80%, #000);
+
+  --el-color-success: var(--app-success);
+  --el-color-success-light-3: color-mix(in srgb, var(--app-success) 70%, #fff);
+  --el-color-success-light-5: color-mix(in srgb, var(--app-success) 50%, #fff);
+  --el-color-success-light-7: color-mix(in srgb, var(--app-success) 30%, #fff);
+  --el-color-success-light-8: color-mix(in srgb, var(--app-success) 20%, #fff);
+  --el-color-success-light-9: color-mix(in srgb, var(--app-success) 10%, #fff);
+  --el-color-success-dark-2: color-mix(in srgb, var(--app-success) 80%, #000);
+
+  --el-color-warning: var(--app-warning);
+  --el-color-warning-light-3: color-mix(in srgb, var(--app-warning) 70%, #fff);
+  --el-color-warning-light-5: color-mix(in srgb, var(--app-warning) 50%, #fff);
+  --el-color-warning-light-7: color-mix(in srgb, var(--app-warning) 30%, #fff);
+  --el-color-warning-light-8: color-mix(in srgb, var(--app-warning) 20%, #fff);
+  --el-color-warning-light-9: color-mix(in srgb, var(--app-warning) 10%, #fff);
+  --el-color-warning-dark-2: color-mix(in srgb, var(--app-warning) 80%, #000);
+
+  --el-color-danger: var(--app-danger);
+  --el-color-danger-light-3: color-mix(in srgb, var(--app-danger) 70%, #fff);
+  --el-color-danger-light-5: color-mix(in srgb, var(--app-danger) 50%, #fff);
+  --el-color-danger-light-7: color-mix(in srgb, var(--app-danger) 30%, #fff);
+  --el-color-danger-light-8: color-mix(in srgb, var(--app-danger) 20%, #fff);
+  --el-color-danger-light-9: color-mix(in srgb, var(--app-danger) 10%, #fff);
+  --el-color-danger-dark-2: color-mix(in srgb, var(--app-danger) 80%, #000);
+
+  --el-color-error: var(--el-color-danger);
+  --el-border-radius-base: var(--app-radius-s);
+  --el-bg-color-page: var(--app-bg);
+  --el-text-color-primary: var(--app-text);
+  --el-text-color-regular: var(--app-text-2);
+  --el-text-color-secondary: var(--app-text-3);
+  --el-text-color-placeholder: var(--app-text-3);
+  --el-border-color: var(--app-border);
+  --el-border-color-light: var(--app-border-light);
+  --el-font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 html,
 body,
 #app {
@@ -11,18 +79,50 @@ body,
 }
 
 body {
-  font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
-  background-color: #f5f7fa;
-  color: #303133;
+  font-family: var(--el-font-family);
+  background-color: var(--app-bg);
+  color: var(--app-text);
   -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 基础组件观感统一 ---------- */
+.el-card {
+  border-radius: var(--app-radius-m);
+  border-color: var(--app-border-light);
+  box-shadow: var(--app-shadow-1);
+}
+
+.el-button {
+  border-radius: 8px;
+}
+
+.el-tag {
+  border-radius: 6px;
+}
+
+.el-dialog {
+  border-radius: var(--app-radius-l);
+}
+
+.el-pagination {
+  --el-pagination-button-bg-color: transparent;
+}
+
+.el-pagination .el-pager li,
+.el-pagination button {
+  border-radius: 6px;
 }
 
 /* 全局表格规范：去斑马纹、仅保留横向分隔线，表头浅底色，标签与表头不换行 */
 .el-table {
-  --el-table-border-color: #ebeef5;
-  --el-table-header-bg-color: #f7f9fc;
-  --el-table-header-text-color: #5b6577;
-  --el-table-row-hover-bg-color: #f7f9fc;
+  --el-table-border-color: var(--app-border-light);
+  --el-table-header-bg-color: #F7F9FC;
+  --el-table-header-text-color: var(--app-text-2);
+  --el-table-row-hover-bg-color: #F7F9FC;
   font-size: 13px;
 }
 
@@ -50,7 +150,7 @@ body {
 }
 
 .el-table__inner-wrapper::before {
-  background-color: #ebeef5;
+  background-color: var(--app-border-light);
 }
 
 /* 工具栏允许换行，避免窄屏挤压错位 */

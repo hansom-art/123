@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card shadow="never" class="page-card">
     <el-alert type="info" :closable="false" show-icon class="tip" :title="scopeTip" />
 
@@ -380,7 +380,7 @@ async function handleEnableStudent(row) {
 
 .hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .full {

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="home">
     <el-card shadow="never" class="welcome-card">
       <div class="welcome-row">
@@ -345,13 +345,13 @@ async function loadRecentNotices() {
 .welcome {
   margin: 0;
   font-size: 22px;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .tip {
   margin: 10px 0 0;
   font-size: 14px;
-  color: #606266;
+  color: var(--app-text-2);
 }
 
 .cards {
@@ -370,26 +370,26 @@ async function loadRecentNotices() {
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .stat-value {
   margin: 10px 0 8px;
   font-size: 26px;
   font-weight: 600;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .stat-year {
   margin-left: 6px;
   font-size: 12px;
   font-weight: 400;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .stat-sub {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   line-height: 1.6;
 }
 
@@ -431,13 +431,13 @@ async function loadRecentNotices() {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--app-border-light);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .notice-item:hover {
-  background: #f5f7fa;
+  background: var(--app-bg);
 }
 
 .notice-name {
@@ -447,12 +447,12 @@ async function loadRecentNotices() {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 14px;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .notice-period {
   font-size: 12px;
-  color: #909399;
+  color: var(--app-text-3);
   white-space: nowrap;
 }
 
@@ -460,7 +460,7 @@ async function loadRecentNotices() {
   padding: 16px 0;
   text-align: center;
   font-size: 13px;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 @media (max-width: 1100px) {

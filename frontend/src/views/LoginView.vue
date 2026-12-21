@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="login-page">
     <el-card class="login-card" shadow="always">
       <h2 class="title">奖助学金评审流程管理系统</h2>
@@ -102,7 +102,7 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #e8f0ff 0%, #f5f7fa 55%, #eef7f1 100%);
+  background: linear-gradient(135deg, #e8f0ff 0%, var(--app-bg) 55%, #eef7f1 100%);
 }
 
 .login-card {
@@ -115,14 +115,14 @@ async function handleLogin() {
   margin: 8px 0 4px;
   font-size: 20px;
   text-align: center;
-  color: #303133;
+  color: var(--app-text);
 }
 
 .subtitle {
   margin: 0 0 24px;
   font-size: 13px;
   text-align: center;
-  color: #909399;
+  color: var(--app-text-3);
 }
 
 .login-btn {
@@ -133,6 +133,6 @@ async function handleLogin() {
   margin: 4px 0 0;
   font-size: 12px;
   text-align: center;
-  color: #c0c4cc;
+  color: var(--app-text-3);
 }
 </style>
