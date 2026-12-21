@@ -1,40 +1,94 @@
 ﻿<template>
-  <el-container class="layout">
-    <el-aside width="210px" class="aside">
-      <div class="brand">奖助学金评审</div>
-      <el-menu :default-active="activeMenu" router class="menu">
-        <el-menu-item index="/home">首页</el-menu-item>
-        <el-menu-item v-if="role === 3" index="/org">组织架构</el-menu-item>
-        <el-menu-item v-if="role === 3" index="/projects">评审项目</el-menu-item>
-        <el-menu-item v-if="role === 3" index="/quotas">名额下达</el-menu-item>
-        <el-menu-item v-if="role === 0" index="/applications">我的申请</el-menu-item>
-        <el-menu-item v-if="role === 3" index="/notices">公示管理</el-menu-item>
-        <el-menu-item index="/publicity">公示公告</el-menu-item>
-        <el-menu-item v-if="role === 2 || role === 3" index="/application-query">
-          申请查询
-        </el-menu-item>
-        <el-menu-item v-if="role === 2 || role === 3" index="/students">学生账号</el-menu-item>
-        <el-menu-item v-if="role === 2 || role === 3" index="/stats">统计看板</el-menu-item>
-        <el-menu-item v-if="role === 3" index="/logs">操作日志</el-menu-item>
-      </el-menu>
-    </el-aside>
-
-    <el-container>
-      <el-header height="56px" class="header">
-        <span class="page-title">{{ route.meta.title }}</span>
-        <div class="user-area">
-          <el-tag size="small" effect="light">{{ roleText }}</el-tag>
-          <span class="name">{{ realName }}</span>
-          <el-button link type="primary" @click="openPasswordDialog">修改密码</el-button>
-          <el-button link type="danger" @click="handleLogout">退出登录</el-button>
+  <div class="shell">
+    <aside class="sidebar" :class="{ collapsed }">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3 2.5 8 12 13l9.5-5L12 3z" fill="currentColor" opacity="0.18" />
+            <path d="M12 3 2.5 8 12 13l9.5-5L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M6.5 10.5V15c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M20.5 9v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div v-if="!collapsed" class="brand-text">
+          <div class="brand-title">奖助评审</div>
+          <div class="brand-sub">Scholarship Review</div>
         </div>
-      </el-header>
+      </div>
 
-      <el-main class="main">
+      <nav class="nav" aria-label="主导航">
+        <div v-for="group in menuGroups" :key="group.title" class="menu-group">
+          <div v-if="!collapsed" class="group-title">{{ group.title }}</div>
+          <el-tooltip
+            v-for="item in group.items"
+            :key="item.path"
+            :content="item.label"
+            placement="right"
+            :disabled="!collapsed"
+          >
+            <button
+              type="button"
+              class="menu-item"
+              :class="{ active: activeMenu === item.path }"
+              :aria-label="item.label"
+              @click="go(item.path)"
+            >
+              <MenuIcon :name="item.icon" />
+              <span v-if="!collapsed" class="menu-label">{{ item.label }}</span>
+            </button>
+          </el-tooltip>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button
+          type="button"
+          class="collapse-btn"
+          :aria-label="collapsed ? '展开侧边栏' : '折叠侧边栏'"
+          :title="collapsed ? '展开侧边栏' : '折叠侧边栏'"
+          @click="toggleCollapsed"
+        >
+          <MenuIcon :name="collapsed ? 'chevron' : 'chevron-left'" :size="18" />
+          <span v-if="!collapsed" class="collapse-text">折叠菜单</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span class="crumb-home">首页</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current">{{ route.meta.title || '工作台' }}</span>
+        </div>
+
+        <el-dropdown trigger="click" @command="handleUserCommand">
+          <div class="user-trigger" role="button" tabindex="0" aria-label="用户菜单">
+            <span class="avatar" aria-hidden="true">{{ avatarText }}</span>
+            <span class="user-name">{{ realName }}</span>
+            <el-tag size="small" effect="light">{{ roleText }}</el-tag>
+            <MenuIcon name="chevron" :size="14" />
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="password">
+                <MenuIcon name="lock" :size="16" />
+                <span class="dropdown-text">修改密码</span>
+              </el-dropdown-item>
+              <el-dropdown-item divided command="logout">
+                <MenuIcon name="logout" :size="16" />
+                <span class="dropdown-text">退出登录</span>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </header>
+
+      <main class="main">
         <!-- 强制改密期间不渲染子页面，避免子页面挂载后调用业务接口触发 403 -->
         <router-view v-if="!forced" />
-      </el-main>
-    </el-container>
+      </main>
+    </div>
 
     <el-dialog
       v-model="pwdVisible"
@@ -90,15 +144,16 @@
         </el-button>
       </template>
     </el-dialog>
-  </el-container>
+  </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { changePasswordApi } from '@/api/auth'
+import MenuIcon from '@/components/MenuIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -107,6 +162,86 @@ const { realName, role, roleText } = storeToRefs(userStore)
 
 const activeMenu = computed(() => route.path)
 const forced = computed(() => userStore.mustChangePassword)
+const avatarText = computed(() => {
+  const name = realName.value || ''
+  return name ? name.slice(-1) : '用'
+})
+
+const COLLAPSE_KEY = 'sidebarCollapsed'
+const collapsed = ref(localStorage.getItem(COLLAPSE_KEY) === '1')
+watch(collapsed, (value) => {
+  localStorage.setItem(COLLAPSE_KEY, value ? '1' : '0')
+})
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+}
+
+const MENUS = {
+  0: [
+    {
+      title: '我的工作台',
+      items: [
+        { path: '/home', label: '工作台', icon: 'home' },
+        { path: '/applications', label: '我的申请', icon: 'file' },
+        { path: '/publicity', label: '公示公告', icon: 'megaphone' }
+      ]
+    }
+  ],
+  2: [
+    {
+      title: '评审工作',
+      items: [
+        { path: '/home', label: '工作台', icon: 'home' },
+        { path: '/application-query', label: '申请查询', icon: 'list' },
+        { path: '/students', label: '学生账号', icon: 'users' },
+        { path: '/stats', label: '统计看板', icon: 'chart' },
+        { path: '/publicity', label: '公示公告', icon: 'megaphone' }
+      ]
+    }
+  ],
+  3: [
+    {
+      title: '工作台',
+      items: [{ path: '/home', label: '工作台', icon: 'home' }]
+    },
+    {
+      title: '评审管理',
+      items: [
+        { path: '/org', label: '组织架构', icon: 'org' },
+        { path: '/projects', label: '评审项目', icon: 'award' },
+        { path: '/quotas', label: '名额下达', icon: 'settings' },
+        { path: '/notices', label: '公示管理', icon: 'megaphone' },
+        { path: '/application-query', label: '申请查询', icon: 'list' },
+        { path: '/publicity', label: '公示公告', icon: 'document' }
+      ]
+    },
+    {
+      title: '数据与系统',
+      items: [
+        { path: '/stats', label: '统计看板', icon: 'chart' },
+        { path: '/students', label: '学生账号', icon: 'users' },
+        { path: '/logs', label: '操作日志', icon: 'log' }
+      ]
+    }
+  ]
+}
+
+const menuGroups = computed(() => MENUS[role.value] || [])
+
+function go(path) {
+  if (route.path !== path) {
+    router.push(path)
+  }
+}
+
+function handleUserCommand(command) {
+  if (command === 'password') {
+    openPasswordDialog()
+  } else if (command === 'logout') {
+    handleLogout()
+  }
+}
 
 const pwdVisible = ref(false)
 const pwdSaving = ref(false)
@@ -218,74 +353,254 @@ function handleLogout() {
 </script>
 
 <style scoped>
-.layout {
+.shell {
+  display: flex;
   height: 100vh;
+  overflow: hidden;
+  background: var(--app-bg);
 }
 
-.aside {
-  background: #1f2d3d;
+.sidebar {
+  width: 232px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--app-surface);
+  border-right: 1px solid var(--app-border-light);
+  transition: width 0.18s ease;
+}
+
+.sidebar.collapsed {
+  width: 64px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--app-border-light);
+}
+
+.sidebar.collapsed .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--app-primary);
+  background: var(--app-primary-weak);
+  flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.brand-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--app-text);
+  white-space: nowrap;
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: var(--app-text-3);
+  white-space: nowrap;
+}
+
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+
+.menu-group + .menu-group {
+  margin-top: 14px;
+}
+
+.group-title {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  color: var(--app-text-3);
+  white-space: nowrap;
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  margin: 2px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-2);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-item:hover {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+.menu-item.active {
+  background: var(--app-primary-weak);
+  color: var(--app-primary);
+  font-weight: 600;
+}
+
+.menu-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--app-primary);
+}
+
+.sidebar.collapsed .menu-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-footer {
+  padding: 8px;
+  border-top: 1px solid var(--app-border-light);
+}
+
+.collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-3);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.collapse-btn:hover {
+  background: var(--app-bg);
+  color: var(--app-text-2);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.brand {
-  height: 56px;
-  line-height: 56px;
-  text-align: center;
-  color: #fff;
-  font-size: 16px;
-  letter-spacing: 1px;
-  background: #18222c;
-}
-
-.menu {
-  border-right: none;
-  background: transparent;
-  flex: 1;
-}
-
-.menu :deep(.el-menu-item) {
-  color: var(--app-text-3);
-}
-
-.menu :deep(.el-menu-item:hover) {
-  background: #263445;
-  color: #fff;
-}
-
-.menu :deep(.el-menu-item.is-active) {
-  background: var(--app-primary);
-  color: #fff;
-}
-
-.header {
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid var(--app-border);
+  height: 60px;
+  padding: 0 24px;
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border-light);
+  flex-shrink: 0;
 }
 
-.page-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--app-text);
-}
-
-.user-area {
+.breadcrumb {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  font-size: 14px;
+  min-width: 0;
 }
 
-.name {
+.crumb-home {
+  color: var(--app-text-3);
+}
+
+.crumb-sep {
+  color: var(--app-text-3);
+}
+
+.crumb-current {
+  color: var(--app-text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  cursor: pointer;
+  outline: none;
+}
+
+.user-trigger:hover {
+  background: var(--app-bg);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--app-primary-weak);
+  color: var(--app-primary);
   font-size: 14px;
-  color: var(--app-text-2);
+  font-weight: 600;
+}
+
+.user-name {
+  font-size: 14px;
+  color: var(--app-text);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdown-text {
+  margin-left: 6px;
 }
 
 .main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   background: var(--app-bg);
-  padding: 16px;
+  padding: 20px 24px;
 }
 
 .pwd-tip {
