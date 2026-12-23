@@ -7,7 +7,7 @@
 
 输出：
     实际接口/表/页面/账号/学生数；文档中的数字声明；过时词；交付物清单。
-默认只报告，退出码 0；--strict 有数字不一致时退出 1。
+默认只报告，退出码 0；--strict 在基线不符、当前章节数字不一致或缺失交付物时退出 1。
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 BASELINE = {
-    "interfaces": 55,
+    "interfaces": 57,
     "controllers": 13,
     "tables": 13,
     "pages": 15,
@@ -203,7 +203,7 @@ def scan_docs(root: Path, actual):
 def deliverable_status(root: Path):
     required = [
         ("docs/需求规格说明书-v2.docx", "需求规格 v2"),
-        ("docs/需求变更说明-CR-2026-001-014.docx", "变更说明 CR-001-014"),
+        ("docs/需求变更说明-CR-2026-001-015.docx", "变更说明 CR-001-015"),
         ("docs/可行性研究报告-v2.docx", "可行性研究报告 v2"),
         ("docs/测试报告-v2.md", "测试报告 v2"),
         ("research.md", "RePPIT Research"),
@@ -293,7 +293,7 @@ def build_report(root: Path, actual, controllers, tables, seed, claims, stale, d
     missing = [d["label"] for d in deliverables if not d["exists"]]
     if missing:
         actions.append("补齐缺失交付物：" + "、".join(missing) + "。")
-    actions.append("按顺序更新：需求规格 v2.4 → 可行性报告 v2.1 → RePPIT 四件 → 测试计划/用例/报告。")
+    actions.append("按顺序更新：需求规格 v2.14 → 可行性报告 v2.3 → RePPIT 四件 → 测试计划/用例/报告。")
     actions.append("每次改完重新跑 audit.py，确认数字归零后再生成 docx。")
     for idx, action in enumerate(actions, 1):
         lines.append(f"{idx}. {action}")
@@ -354,7 +354,10 @@ def main():
         print(report)
 
     bad = [c for c in claims if not c["ok"] and not c["historical"]]
-    if args.strict and bad:
+    baseline_bad = [key for key, expected in BASELINE.items()
+                    if actual.get(key, "—") != expected]
+    missing_deliverables = [d["label"] for d in deliverables if not d["exists"]]
+    if args.strict and (bad or baseline_bad or missing_deliverables):
         sys.exit(1)
 
 

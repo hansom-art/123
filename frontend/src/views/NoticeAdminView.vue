@@ -1,7 +1,7 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">公示期 5 个工作日，期间学生可提异议</span>
+      <span class="muted">公示天数按项目配置（默认 5 个工作日），期间学生可提异议</span>
       <div class="spacer" />
       <el-button @click="loadAll">刷新</el-button>
       <el-button type="primary" @click="openCreate">发起公示</el-button>
@@ -14,7 +14,7 @@
       <el-table-column label="开始日期" width="120">
         <template #default="{ row }"><span class="num">{{ formatDate(row.startDate) }}</span></template>
       </el-table-column>
-      <el-table-column label="结束日期（5 个工作日）" width="180">
+      <el-table-column label="结束日期（按项目公示天数）" width="190">
         <template #default="{ row }"><span class="num">{{ formatDate(row.endDate) }}</span></template>
       </el-table-column>
       <el-table-column label="状态" width="90">

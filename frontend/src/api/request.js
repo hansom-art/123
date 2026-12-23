@@ -1,8 +1,24 @@
 import axios from 'axios'
 
 // 后端地址：开发/生产用 VITE_API_BASE_URL 覆盖，本地默认 8080
+// 手机真机访问时 window.location.hostname 是电脑局域网 IP，若仍沿用 localhost:8080 会指向手机自己，需自动切换到当前主机名
+function resolveBaseURL() {
+  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim()
+  const fallback = configured || 'http://localhost:8080'
+  if (typeof window === 'undefined') return fallback
+  const hostname = window.location.hostname
+  const isLoopback = hostname === 'localhost' || hostname === '127.0.0.1'
+  const isLocalDefault = !configured ||
+    configured === 'http://localhost:8080' ||
+    configured === 'http://127.0.0.1:8080'
+  if (!isLoopback && isLocalDefault) {
+    return `${window.location.protocol}//${hostname}:8080`
+  }
+  return fallback
+}
+
 const request = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  baseURL: resolveBaseURL(),
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json;charset=utf-8'

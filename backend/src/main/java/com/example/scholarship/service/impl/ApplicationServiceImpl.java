@@ -800,30 +800,30 @@ public class ApplicationServiceImpl implements ApplicationService {
                 throw new BizException("「" + field.getFieldLabel() + "」不能超过 200 个字符");
             }
             values.put(field.getFieldCode(), value);
-            }
-            if (values.isEmpty()) {
+        }
+        if (values.isEmpty()) {
             return null;
-            }
-            try {
+        }
+        try {
             return objectMapper.writeValueAsString(values);
-            } catch (Exception e) {
+        } catch (Exception e) {
             throw new BizException("自定义字段保存失败，请重试");
-            }
-            }
+        }
+    }
 
-            /** 解析下拉字段的 options_json；为空或非法时返回空列表（历史数据兼容） */
-            private List<String> parseOptions(String optionsJson) {
-            if (!StringUtils.hasText(optionsJson)) {
+    /** 解析下拉字段的 options_json；为空或非法时返回空列表（历史数据兼容） */
+    private List<String> parseOptions(String optionsJson) {
+        if (!StringUtils.hasText(optionsJson)) {
             return List.of();
-            }
-            try {
+        }
+        try {
             List<String> list = objectMapper.readValue(optionsJson, new TypeReference<List<String>>() {
             });
             return list == null ? List.of() : list;
-            } catch (Exception e) {
+        } catch (Exception e) {
             return List.of();
-            }
-            }
+        }
+    }
 
     /** 详情展示：按字段顺序拼出「名称 + 值」，隐藏字段不展示 */
     private List<FormValueVO> buildFormValues(Application application, Project project) {

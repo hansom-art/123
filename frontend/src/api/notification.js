@@ -1,6 +1,6 @@
 import request from './request'
 
-/** 本人通知列表（最新 50 条）；onlyUnread=1 只返回未读 */
+/** 本人通知分页列表；onlyUnread=1 只返回未读，支持 page/size */
 export function listNotifications(params) {
   return request.get('/api/notifications', { params })
 }

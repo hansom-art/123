@@ -13,6 +13,34 @@ All notable changes to this project are documented here.
 - Real upload materials moved outside the repository; `.gitignore` rewritten in UTF-8.
 - Security scan: DB/JWT hardcoded secrets removed; remaining default student password documented.
 
+## [2.5.1] - 2026-12-23
+
+### Security
+- Hardened login captcha: SVG characters rendered as 5x7 dot-matrix `<path>` with rotation/noise instead of plaintext `<text>` (CR-2026-015).
+- Added in-memory login rate limits: IP ≤ 12/min, account ≤ 4/min, captcha IP ≤ 20/min; over-limit returns HTTP 429.
+- Added admin unlock endpoint `PUT /api/users/{id}/unlock` and UI button/tag for locked accounts; `UserVO` exposes failed attempts and lock expiry.
+
+### Fixed
+- Notification ghost sending: notifications now register `afterCommit` and are batch-inserted in a `REQUIRES_NEW` transaction, so rolled-back business transactions send nothing; notifications list is now paginated (`GET /api/notifications?page=&size=`, page size capped at 50).
+- Application query table columns fit 1440px (combined GPA/rank, removed fixed operation column); "My applications" shows full submit time and adds a detail entry for every row; statistics chart cards no longer leave blank space; print title varies by project type.
+- Unified copy to project-configured publicity days (default 5 workdays); fixed audit.py baseline and made `--strict` exit non-zero on stale baselines/missing deliverables so the CI gate works.
+- Mobile debugging now uses explicit `start-dev.ps1 -Lan` switch; LAN CORS origins are applied only to the process and no longer persisted into `.env.local`.
+
+## [2.5.0] - 2026-12-21
+
+### Added
+- In-app notification center (CR-2026-010): notification table, 4 APIs, bell with unread polling, messages for 6 event types.
+- Export/print enhancements (CR-2026-011): filterable application export, notice-list export, print view, materials ZIP download.
+- Project form configuration enhancements (CR-2026-012): text/textarea/number/date/select fields, options_json, reorder, server-side extra_json validation.
+- Flow parameterization (CR-2026-013): per-project `publicity_days` (1–15, default 5) and `need_publicity` (0/1) with direct approval for non-publicity projects.
+- Login protection (CR-2026-014): failed-attempt counter, 15-minute lock after 5 failures, SVG captcha after 3 failures, reset/unlock on success/reset/password change.
+- UI refresh: role-based dashboard, redesigned shell/navigation, design tokens, SVG charts, dialogs/empty states/skeleton tables, dark theme and accessibility improvements, responsive mobile-web layout.
+- Testing hardening: 5 `@WebMvcTest` controller slices, JWT interceptor edge cases, quota concurrency and batch-review transaction tests; CI instruction coverage gate (≥ 50%).
+
+### Changed
+- Interface count 49 → 56 (57 after CR-2026-015); table 12 → 13; page 13 → 15.
+- Documentation baseline updated to requirement spec v2.14, feasibility v2.3, test report v2.8, CR-2026-001-015; 25 test classes / 211 tests, instruction coverage 70.6%, branch coverage 54.8%.
+
 ## [2.4.0] - 2026-12-14
 
 ### Added

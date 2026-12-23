@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * 用户接口（9 个）
+ * 用户接口（10 个）
  * GET    /api/users/import-template       下载学生名单模板（管理员）
  * POST   /api/users/import                导入学生名单（管理员）
  * GET    /api/users                       账号分页查询（管理员：学生/辅导员；辅导员：本系学生；可按 status 过滤）
@@ -36,6 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
  * PUT    /api/users/{id}/status           停用/启用学生（管理员）
  * DELETE /api/users/{id}                  删除无历史数据的学生（管理员）
  * PUT    /api/users/{id}/password         重置密码（管理员学生/辅导员；辅导员本系学生）
+ * PUT    /api/users/{id}/unlock           解锁账号（仅管理员）
  * POST   /api/users/password/reset-batch  按班级批量重置学生密码（管理员/辅导员）
  * POST   /api/users/status/batch          按班级批量停用/启用学生（仅管理员）
  */
@@ -100,6 +101,12 @@ public class UserController {
     public Result<UserVO> resetPassword(@PathVariable Long id,
                                         @RequestBody(required = false) ResetPasswordRequest request) {
         return Result.success(userService.resetPassword(id, request));
+    }
+
+    @PutMapping("/{id}/unlock")
+    @Operation(summary = "解锁账号（仅管理员，清零失败次数并解除锁定）")
+    public Result<UserVO> unlockAccount(@PathVariable Long id) {
+        return Result.success(userService.unlockAccount(id));
     }
 
     @PostMapping("/password/reset-batch")

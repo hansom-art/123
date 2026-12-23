@@ -34,16 +34,33 @@
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="realName" label="姓名" width="110" />
       <el-table-column prop="className" label="班级" min-width="140" />
-      <el-table-column label="状态" width="90">
+      <el-table-column label="状态" width="120">
         <template #default="{ row }">
           <el-tag :type="row.status === 1 ? 'info' : 'success'" effect="light">
             {{ row.statusText }}
           </el-tag>
+          <el-tag
+            v-if="row.locked"
+            type="danger"
+            effect="plain"
+            class="lock-tag"
+            :title="row.lockedUntil ? `锁定至 ${formatDateTime(row.lockedUntil)}` : '账号已锁定'"
+          >
+            已锁定
+          </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="170">
+      <el-table-column label="操作" width="210">
         <template #default="{ row }">
           <el-button link type="primary" @click="openResetDialog(row)">重置密码</el-button>
+          <el-button
+            v-if="isAdmin && row.locked"
+            link
+            type="warning"
+            @click="handleUnlockStudent(row)"
+          >
+            解锁
+          </el-button>
           <el-button v-if="isAdmin && statusTab === 1" link type="success" @click="handleEnableStudent(row)">
             启用
           </el-button>
@@ -156,8 +173,10 @@ import {
   pageStudents,
   resetStudentsByClass,
   resetUserPassword,
+  unlockUserAccount,
   updateStudentStatus
 } from '@/api/user'
+import { formatDateTime } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
 import FilterBar from '@/components/FilterBar.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -368,6 +387,25 @@ async function handleEnableStudent(row) {
     ElMessage.error(e.message)
   }
 }
+
+async function handleUnlockStudent(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定解锁「${row.realName}」（${row.studentNo || row.username}）吗？解锁后清零失败次数，可立即重新登录。`,
+      '解锁账号',
+      { type: 'warning', confirmButtonText: '确认解锁', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await unlockUserAccount(row.id)
+    ElMessage.success('已解锁')
+    await loadStudents()
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
 </script>
 
 <style scoped>
@@ -412,5 +450,9 @@ async function handleEnableStudent(row) {
 
 .full {
   width: 100%;
+}
+
+.lock-tag {
+  margin-left: 6px;
 }
 </style>

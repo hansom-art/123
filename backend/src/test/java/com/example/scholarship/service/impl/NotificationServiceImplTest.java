@@ -3,6 +3,7 @@ package com.example.scholarship.service.impl;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.example.scholarship.common.BizException;
+import com.example.scholarship.common.PageResult;
 import com.example.scholarship.common.Roles;
 import com.example.scholarship.common.UserContext;
 import com.example.scholarship.dto.NotificationVO;
@@ -13,10 +14,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,6 +29,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,6 +41,8 @@ class NotificationServiceImplTest {
 
     @Mock
     private NotificationMapper notificationMapper;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private NotificationServiceImpl service;
 
@@ -41,55 +50,112 @@ class NotificationServiceImplTest {
     void setUp() {
         MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
         TableInfoHelper.initTableInfo(assistant, Notification.class);
-        service = new NotificationServiceImpl(notificationMapper);
+        when(transactionManager.getTransaction(any()))
+                .thenReturn(mock(org.springframework.transaction.TransactionStatus.class));
+        service = new NotificationServiceImpl(notificationMapper, transactionManager);
         UserContext.set(new UserContext.LoginUser(10L, "student", "学生", Roles.STUDENT));
     }
 
     @AfterEach
     void tearDown() {
         UserContext.clear();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        TransactionSynchronizationManager.setActualTransactionActive(false);
     }
 
     @Test
-    void sendInsertsUnreadNotification() {
+    @SuppressWarnings("unchecked")
+    void sendInsertsUnreadNotificationInBatch() {
         service.send(10L, "TEST", "标题", "内容", "APPLICATION", 1L);
 
-        org.mockito.ArgumentCaptor<Notification> captor = org.mockito.ArgumentCaptor.forClass(Notification.class);
-        verify(notificationMapper).insert(captor.capture());
-        Notification saved = captor.getValue();
-        assertThat(saved.getUserId()).isEqualTo(10L);
-        assertThat(saved.getReadFlag()).isZero();
-        assertThat(saved.getTitle()).isEqualTo("标题");
-        assertThat(saved.getBizType()).isEqualTo("APPLICATION");
+        ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificationMapper).insertBatch(captor.capture());
+        List<Notification> saved = captor.getValue();
+        assertThat(saved).hasSize(1);
+        assertThat(saved.get(0).getUserId()).isEqualTo(10L);
+        assertThat(saved.get(0).getReadFlag()).isZero();
+        assertThat(saved.get(0).getTitle()).isEqualTo("标题");
+        assertThat(saved.get(0).getBizType()).isEqualTo("APPLICATION");
     }
 
     @Test
     void sendFailureIsSwallowed() {
-        when(notificationMapper.insert(any())).thenThrow(new RuntimeException("db down"));
+        when(notificationMapper.insertBatch(any())).thenThrow(new RuntimeException("db down"));
 
         service.send(10L, "TEST", "标题", "内容", "APPLICATION", 1L);
         service.sendToUsers(List.of(10L, 11L, 10L), "TEST", "标题", "内容", "APPLICATION", 1L);
 
-        verify(notificationMapper, times(3)).insert(any());
+        verify(notificationMapper, times(2)).insertBatch(any());
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void sendToUsersDeduplicatesRecipients() {
         service.sendToUsers(java.util.Arrays.asList(10L, 11L, 10L, null), "TEST", "标题", "内容", "NOTICE", 2L);
 
-        verify(notificationMapper, times(2)).insert(any());
+        ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificationMapper).insertBatch(captor.capture());
+        assertThat(captor.getValue()).hasSize(2);
+        assertThat(captor.getValue()).extracting(Notification::getUserId).containsExactly(10L, 11L);
     }
 
     @Test
-    void listMineReturnsCurrentUsersNotifications() {
+    void sendInTransactionWaitsForAfterCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+
+        service.send(10L, "TEST", "标题", "内容", "APPLICATION", 1L);
+        verify(notificationMapper, never()).insertBatch(any());
+
+        List<TransactionSynchronization> synchronizations =
+                TransactionSynchronizationManager.getSynchronizations();
+        assertThat(synchronizations).hasSize(1);
+        synchronizations.forEach(TransactionSynchronization::afterCommit);
+
+        verify(notificationMapper).insertBatch(any());
+    }
+
+    @Test
+    void sendInRolledBackTransactionNeverFires() {
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+
+        service.sendToUsers(List.of(10L, 11L), "NOTICE", "公示结束", "内容", "NOTICE", 2L);
+        // 模拟外层事务回滚：不触发 afterCommit，清空同步器
+        TransactionSynchronizationManager.clearSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(false);
+
+        verify(notificationMapper, never()).insertBatch(any());
+    }
+
+    @Test
+    void listMineReturnsPagedNotifications() {
         Notification item = notification(5L, 10L, 0);
+        when(notificationMapper.selectCount(any())).thenReturn(1L);
         when(notificationMapper.selectList(any())).thenReturn(List.of(item));
 
-        List<NotificationVO> list = service.listMine(false);
+        PageResult<NotificationVO> result = service.listMine(false, 1, 10);
 
-        assertThat(list).hasSize(1);
-        assertThat(list.get(0).getId()).isEqualTo(5L);
-        assertThat(list.get(0).getReadFlag()).isZero();
+        assertThat(result.getTotal()).isEqualTo(1);
+        assertThat(result.getPage()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(10);
+        assertThat(result.getRecords()).hasSize(1);
+        assertThat(result.getRecords().get(0).getId()).isEqualTo(5L);
+        assertThat(result.getRecords().get(0).getReadFlag()).isZero();
+    }
+
+    @Test
+    void listMineClampsPageAndSizeAndSkipsQueryWhenEmpty() {
+        when(notificationMapper.selectCount(any())).thenReturn(0L);
+
+        PageResult<NotificationVO> result = service.listMine(true, 0, 999);
+
+        assertThat(result.getPage()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(50);
+        assertThat(result.getRecords()).isEmpty();
+        verify(notificationMapper, never()).selectList(any());
     }
 
     @Test
@@ -141,7 +207,7 @@ class NotificationServiceImplTest {
     @Test
     void requireLoginWhenNoUserContext() {
         UserContext.clear();
-        assertThatThrownBy(() -> service.listMine(false))
+        assertThatThrownBy(() -> service.listMine(false, 1, 10))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("未登录");
     }

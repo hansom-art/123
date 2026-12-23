@@ -46,6 +46,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -561,6 +562,25 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO unlockAccount(Long id) {
+        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User user = id == null ? null : userMapper.selectById(id);
+        if (user == null) {
+            throw new BizException("账号不存在");
+        }
+        boolean wasLocked = user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now());
+        int previousFailures = user.getFailedAttempts() == null ? 0 : user.getFailedAttempts();
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
+        userMapper.updateById(user);
+        if (wasLocked || previousFailures > 0) {
+            operationLogService.record("解锁账号", "USER", user.getId(), null, null, user.getUsername());
+        }
+        return toVO(user);
+    }
+
     private UserVO toVO(User user) {
         UserVO vo = new UserVO();
         vo.setId(user.getId());
@@ -571,6 +591,9 @@ public class UserServiceImpl implements UserService {
         int status = user.getStatus() == null ? 0 : user.getStatus();
         vo.setStatus(status);
         vo.setStatusText(status == 1 ? "停用" : "正常");
+        vo.setFailedAttempts(user.getFailedAttempts() == null ? 0 : user.getFailedAttempts());
+        vo.setLockedUntil(user.getLockedUntil());
+        vo.setLocked(user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now()));
         if (user.getDepartmentId() != null) {
             Department dept = departmentMapper.selectById(user.getDepartmentId());
             vo.setDepartmentName(dept == null ? null : dept.getName());

@@ -1,5 +1,6 @@
 package com.example.scholarship.controller;
 
+import com.example.scholarship.common.BizException;
 import com.example.scholarship.common.Roles;
 import com.example.scholarship.common.UserContext;
 import com.example.scholarship.dto.CaptchaVO;
@@ -71,13 +72,26 @@ class AuthControllerTest {
 
     @Test
     void loginSuccessReturnsToken() throws Exception {
-        when(authService.login(any())).thenReturn(new LoginResponse("jwt-token", "管理员", 3, false));
+        when(authService.login(any(), any())).thenReturn(new LoginResponse("jwt-token", "管理员", 3, false));
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin01\",\"password\":\"123456\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.token").value("jwt-token"));
+    }
+
+    @Test
+    void loginRateLimitedReturns429() throws Exception {
+        when(authService.login(any(), any()))
+                .thenThrow(new BizException(429, "登录请求过于频繁，请 1 分钟后再试"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin01\",\"password\":\"123456\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value(429))
+                .andExpect(jsonPath("$.msg").value("登录请求过于频繁，请 1 分钟后再试"));
     }
 
     @Test
@@ -91,7 +105,7 @@ class AuthControllerTest {
 
     @Test
     void captchaIsPublic() throws Exception {
-        when(authService.getCaptcha()).thenReturn(new CaptchaVO("cid", "data:image/svg+xml;base64,AAA"));
+        when(authService.getCaptcha(any())).thenReturn(new CaptchaVO("cid", "data:image/svg+xml;base64,AAA"));
 
         mockMvc.perform(get("/api/auth/captcha"))
                 .andExpect(status().isOk())

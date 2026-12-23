@@ -11,8 +11,8 @@ import com.example.scholarship.dto.UserInfo;
  */
 public interface AuthService {
 
-    /** 登录：校验账号密码并签发 token */
-    LoginResponse login(LoginRequest request);
+    /** 登录：校验账号密码并签发 token；clientIp 用于 IP 维度限流 */
+    LoginResponse login(LoginRequest request, String clientIp);
 
     /** 按 id 查询当前登录用户 */
     UserInfo getCurrentUser(Long userId);
@@ -20,6 +20,6 @@ public interface AuthService {
     /** 本人修改密码：校验原密码与密码规则，成功后清强制改密标记并递增密码版本 */
     void changePassword(Long userId, ChangePasswordRequest request);
 
-    /** 生成登录图形验证码（CR-2026-014） */
-    CaptchaVO getCaptcha();
+    /** 生成登录图形验证码（CR-2026-014）；clientIp 用于验证码 IP 限流 */
+    CaptchaVO getCaptcha(String clientIp);
 }

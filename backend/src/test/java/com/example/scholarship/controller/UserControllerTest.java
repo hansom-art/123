@@ -27,6 +27,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -106,6 +107,19 @@ class UserControllerTest {
                         .content("{\"className\":\"计算机24-1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.count").value(2));
+    }
+
+    @Test
+    void unlockAccountSuccess() throws Exception {
+        UserVO vo = new UserVO();
+        vo.setUsername("2224012103");
+        vo.setLocked(false);
+        when(userService.unlockAccount(4L)).thenReturn(vo);
+
+        mockMvc.perform(put("/api/users/4/unlock").header("Authorization", "Bearer token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.locked").value(false));
+        verify(userService).unlockAccount(4L);
     }
 
     @Test

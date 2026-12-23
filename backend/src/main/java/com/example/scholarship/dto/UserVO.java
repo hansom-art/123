@@ -16,6 +16,12 @@ public class UserVO {
     private String statusText;
     /** 辅导员所属系名称（学生为空） */
     private String departmentName;
+    /** 连续登录失败次数 */
+    private Integer failedAttempts;
+    /** 账号锁定到期时间（null 表示未锁定） */
+    private LocalDateTime lockedUntil;
+    /** 当前是否处于锁定期 */
+    private Boolean locked;
     private LocalDateTime createdAt;
 
     public Long getId() {
@@ -80,6 +86,30 @@ public class UserVO {
 
     public void setDepartmentName(String departmentName) {
         this.departmentName = departmentName;
+    }
+
+    public Integer getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(Integer failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public void setLockedUntil(LocalDateTime lockedUntil) {
+        this.lockedUntil = lockedUntil;
+    }
+
+    public Boolean getLocked() {
+        return locked;
+    }
+
+    public void setLocked(Boolean locked) {
+        this.locked = locked;
     }
 
     public LocalDateTime getCreatedAt() {

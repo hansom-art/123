@@ -27,28 +27,28 @@
 
     <SkeletonTable v-if="loading && mine.length === 0" :rows="5" :columns="6" />
     <el-table v-else-if="mine.length" :data="mine" v-loading="loading">
-      <el-table-column prop="projectName" label="评审项目" min-width="180" show-overflow-tooltip />
-      <el-table-column label="状态" width="90">
+      <el-table-column prop="projectName" label="评审项目" min-width="140" show-overflow-tooltip />
+      <el-table-column label="状态" width="84">
         <template #default="{ row }">
           <el-tag :type="applicationStatusType(row.status)" effect="light">{{ row.statusText }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column v-if="showGpa" prop="gpa" label="绩点" width="80" />
-      <el-table-column v-if="showRank" prop="rankNo" label="排名" width="80" />
-      <el-table-column v-if="showDifficulty" prop="difficultyText" label="诉求等级" width="95" />
-      <el-table-column v-if="showFinalLevel" label="认定等级" width="95">
+      <el-table-column v-if="showGpa" prop="gpa" label="绩点" width="68" />
+      <el-table-column v-if="showRank" prop="rankNo" label="排名" width="68" />
+      <el-table-column v-if="showDifficulty" prop="difficultyText" label="诉求等级" width="84" />
+      <el-table-column v-if="showFinalLevel" label="认定等级" width="84">
         <template #default="{ row }">
           <span v-if="hasFinalLevel(row)">{{ row.finalLevelText }}</span>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="rejectReason" label="驳回原因" min-width="150" show-overflow-tooltip>
+      <el-table-column prop="rejectReason" label="驳回原因" min-width="120" show-overflow-tooltip>
         <template #default="{ row }">
           <span v-if="row.rejectReason" class="reject">{{ row.rejectReason }}</span>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="材料" width="190">
+      <el-table-column label="材料" width="160">
         <template #default="{ row }">
           <template v-if="row.materialPaths && row.materialPaths.length">
             <el-dropdown
@@ -77,13 +77,14 @@
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="提交时间" min-width="150">
+      <el-table-column label="提交时间" width="160">
         <template #default="{ row }">
           <span class="num">{{ formatDateTime(row.createdAt) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150" :fixed="applicationColumnCount >= 8 ? 'right' : false">
+      <el-table-column label="操作" width="140">
         <template #default="{ row }">
+          <el-button link type="primary" @click="openDetail(row)">详情</el-button>
           <el-button v-if="row.status === 0 || row.status === 5" link type="primary" @click="openEdit(row)">
             修改
           </el-button>
@@ -229,6 +230,60 @@
       <el-button type="primary" :loading="saving" @click="handleSave">提交</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="detailVisible" title="申请详情" width="620px">
+    <el-descriptions v-if="detail" :column="2" border>
+      <el-descriptions-item label="评审项目" :span="2">{{ detail.projectName }}</el-descriptions-item>
+      <el-descriptions-item label="状态">{{ detail.statusText }}</el-descriptions-item>
+      <el-descriptions-item label="提交时间">{{ formatDateTime(detail.createdAt) }}</el-descriptions-item>
+      <el-descriptions-item v-if="hasValue(detail.gpa)" label="绩点">{{ detail.gpa }}</el-descriptions-item>
+      <el-descriptions-item v-if="hasValue(detail.rankNo)" label="排名">{{ detail.rankNo }}</el-descriptions-item>
+      <el-descriptions-item v-if="hasValue(detail.difficultyText)" label="诉求等级">
+        {{ detail.difficultyText }}
+      </el-descriptions-item>
+      <el-descriptions-item v-if="detail.finalLevel >= 1" label="认定等级">
+        {{ detail.finalLevelText || '未认定' }}
+      </el-descriptions-item>
+      <el-descriptions-item label="申请理由" :span="2">{{ detail.reason || '—' }}</el-descriptions-item>
+      <el-descriptions-item
+        v-for="item in detail.formValues || []"
+        :key="item.code"
+        :label="item.label"
+      >
+        <span class="form-value">{{ item.value }}</span>
+      </el-descriptions-item>
+      <el-descriptions-item label="证明材料" :span="2">
+        <template v-if="detail.materialPaths && detail.materialPaths.length">
+          <el-button
+            v-for="(path, index) in detail.materialPaths"
+            :key="path"
+            link
+            type="primary"
+            @click="handleDownload(detail, index)"
+          >
+            材料 {{ index + 1 }}
+          </el-button>
+          <el-button link type="success" :loading="zipLoadingId === detail.id" @click="handleZip(detail)">
+            打包下载
+          </el-button>
+        </template>
+        <span v-else class="muted">未上传</span>
+      </el-descriptions-item>
+      <el-descriptions-item v-if="detail.rejectReason" label="驳回原因" :span="2">
+        <span class="reject">{{ detail.rejectReason }}</span>
+      </el-descriptions-item>
+    </el-descriptions>
+    <template #footer>
+      <el-button @click="detailVisible = false">关闭</el-button>
+      <el-button
+        v-if="detail && (detail.status === 0 || detail.status === 5)"
+        type="primary"
+        @click="openEditFromDetail"
+      >
+        修改申请
+      </el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -258,6 +313,28 @@ const saving = ref(false)
 const uploading = ref(false)
 const dialogVisible = ref(false)
 const formRef = ref(null)
+const detailVisible = ref(false)
+const detail = ref(null)
+
+function hasValue(value) {
+  return value !== null && value !== undefined && value !== ''
+}
+
+async function openDetail(row) {
+  try {
+    detail.value = await getApplication(row.id)
+    detailVisible.value = true
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+function openEditFromDetail() {
+  const current = detail.value
+  if (!current) return
+  detailVisible.value = false
+  openEdit(current)
+}
 
 const form = reactive({
   id: null,
@@ -635,5 +712,10 @@ async function handleWithdraw(row) {
 
 .full {
   width: 100%;
+}
+
+.form-value {
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

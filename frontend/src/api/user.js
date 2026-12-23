@@ -48,3 +48,8 @@ export function resetStudentsByClass(className) {
 export function batchUpdateStudentStatus(className, status) {
   return request.post('/api/users/status/batch', { className, status })
 }
+
+/** 解锁被登录失败锁定的账号（仅管理员） */
+export function unlockUserAccount(id) {
+  return request.put(`/api/users/${id}/unlock`)
+}

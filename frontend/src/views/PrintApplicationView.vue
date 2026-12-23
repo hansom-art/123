@@ -12,7 +12,7 @@
     <div v-loading="loading" class="sheet">
       <template v-if="detail">
         <header class="sheet-header">
-          <h1 class="sheet-title">奖助学金评审申请审批表</h1>
+          <h1 class="sheet-title">{{ sheetTitle }}</h1>
           <div class="sheet-meta">
             <span>申请编号：{{ detail.id }}</span>
             <span>打印日期：{{ printDate }}</span>
@@ -150,6 +150,11 @@ const router = useRouter()
 const loading = ref(false)
 const error = ref('')
 const detail = ref(null)
+
+const sheetTitle = computed(() => {
+  if (!detail.value) return '申请审批表'
+  return detail.value.projectType === 1 ? '家庭经济困难学生认定审批表' : '奖助学金评审申请审批表'
+})
 
 function pad(value) {
   return String(value).padStart(2, '0')

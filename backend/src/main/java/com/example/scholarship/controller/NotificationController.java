@@ -1,5 +1,6 @@
 package com.example.scholarship.controller;
 
+import com.example.scholarship.common.PageResult;
 import com.example.scholarship.common.Result;
 import com.example.scholarship.dto.NotificationVO;
 import com.example.scholarship.service.NotificationService;
@@ -10,12 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Map;
 
 /**
  * 站内消息（4 个，CR-2026-010）
- * GET  /api/notifications?onlyUnread=0|1   本人最新 50 条
+ * GET  /api/notifications?onlyUnread=0|1&page=1&size=10   本人通知分页
  * GET  /api/notifications/unread-count     本人未读数
  * PUT  /api/notifications/{id}/read        标记单条已读（仅本人）
  * PUT  /api/notifications/read-all         全部标为已读
@@ -31,8 +31,10 @@ public class NotificationController {
     }
 
     @GetMapping
-    public Result<List<NotificationVO>> list(@RequestParam(required = false) Integer onlyUnread) {
-        return Result.success(notificationService.listMine(onlyUnread != null && onlyUnread == 1));
+    public Result<PageResult<NotificationVO>> list(@RequestParam(required = false) Integer onlyUnread,
+                                                   @RequestParam(defaultValue = "1") long page,
+                                                   @RequestParam(defaultValue = "10") long size) {
+        return Result.success(notificationService.listMine(onlyUnread != null && onlyUnread == 1, page, size));
     }
 
     @GetMapping("/unread-count")

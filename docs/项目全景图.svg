@@ -9,13 +9,13 @@
   <rect x="0" y="0" width="1560" height="940" fill="#ffffff"/>
 
   <text x="40" y="42" font-size="24" font-weight="bold" fill="#1f2d3d">奖助学金评审流程管理系统 · 项目全景图</text>
-  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 测试加固完成 · 13 张表 / 56 个接口 / 15 个页面 / 65 个账号</text>
+  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 测试加固 + 安全加固完成 · 13 张表 / 57 个接口 / 15 个页面 / 65 个账号</text>
 
   <!-- 根节点 -->
   <rect x="40" y="400" width="230" height="120" rx="12" fill="#1f2d3d"/>
   <text x="155" y="440" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">奖助学金</text>
   <text x="155" y="466" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="middle">评审流程管理系统</text>
-  <text x="155" y="494" font-size="12" fill="#c0c4cc" text-anchor="middle">3 角色 · 13 表 · 56 接口</text>
+  <text x="155" y="494" font-size="12" fill="#c0c4cc" text-anchor="middle">3 角色 · 13 表 · 57 接口</text>
 
   <!-- 连线：根 → 四大域 -->
   <path d="M270,440 C310,440 310,174 350,174" stroke="#b0b8c4" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
@@ -43,9 +43,9 @@
   <rect x="350" y="476" width="330" height="156" rx="10" fill="#fdf6ec" stroke="#e6a23c" stroke-width="1.5"/>
   <text x="370" y="506" font-size="17" font-weight="bold" fill="#a86b16">③ 数据与接口</text>
   <text x="370" y="536" font-size="14" fill="#333333">13 张表 · 13 个领域对象</text>
-  <text x="370" y="562" font-size="14" fill="#333333">56 个接口：认证 4 / 项目 4 / 名额 2</text>
+  <text x="370" y="562" font-size="14" fill="#333333">57 个接口：认证 4 / 项目 4 / 名额 2</text>
   <text x="370" y="588" font-size="14" fill="#333333">申请 14 / 公示 4 / 异议 3</text>
-  <text x="370" y="614" font-size="14" fill="#333333">建档 1 / 文件 1 / 组织 8 / 统计 1 / 日志 1 / 用户 9 / 消息 4 · MySQL 8</text>
+  <text x="370" y="614" font-size="14" fill="#333333">建档 1 / 文件 1 / 组织 8 / 统计 1 / 日志 1 / 用户 10 / 消息 4 · MySQL 8</text>
 
   <!-- 域 ④ 规则与算法 -->
   <rect x="350" y="666" width="330" height="156" rx="10" fill="#f4edfb" stroke="#8e6bbf" stroke-width="1.5"/>
@@ -90,7 +90,7 @@
   <text x="740" y="736" font-size="16" font-weight="bold" fill="#6b4b96">技术栈与进度</text>
   <text x="740" y="772" font-size="14" fill="#333333">Spring Boot 3.2.5　MyBatis-Plus 3.5.5　MySQL 8　JWT 0.12.6　BCrypt</text>
   <text x="740" y="802" font-size="14" fill="#333333">Vue 3　Vite 5　Element Plus　Pinia　Axios　EasyExcel 3.3.4</text>
-  <text x="740" y="832" font-size="14" fill="#333333">阶段 1–8 + 套餐 B + 学生管理完成 · 待验收 · 答辩算法：名额 / 机器预审 / 5 工作日 / 排名</text>
+  <text x="740" y="832" font-size="14" fill="#333333">阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固完成 · 待验收 · 答辩算法：名额 / 机器预审 / 项目公示天数 / 排名</text>
 
   <!-- 图例 -->
   <circle cx="46" cy="900" r="6" fill="#409eff"/>

@@ -12,6 +12,7 @@ import com.example.scholarship.entity.User;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.AuthService;
 import com.example.scholarship.service.CaptchaService;
+import com.example.scholarship.service.LoginRateLimitService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
 import com.example.scholarship.util.JwtUtil;
@@ -43,25 +44,32 @@ public class AuthServiceImpl implements AuthService {
     private final OrgService orgService;
     private final OperationLogService operationLogService;
     private final CaptchaService captchaService;
+    private final LoginRateLimitService loginRateLimitService;
 
     public AuthServiceImpl(UserMapper userMapper, JwtUtil jwtUtil, BCryptPasswordEncoder passwordEncoder,
                            OrgService orgService, OperationLogService operationLogService,
-                           CaptchaService captchaService) {
+                           CaptchaService captchaService, LoginRateLimitService loginRateLimitService) {
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
         this.orgService = orgService;
         this.operationLogService = operationLogService;
         this.captchaService = captchaService;
+        this.loginRateLimitService = loginRateLimitService;
     }
 
     @Override
-    public CaptchaVO getCaptcha() {
+    public CaptchaVO getCaptcha(String clientIp) {
+        loginRateLimitService.checkCaptchaIp(clientIp);
         return captchaService.generate();
     }
 
     @Override
-    public LoginResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request, String clientIp) {
+        // 双维度限流：先 IP 再账号，超限返回 429；防止刷验证码 / 批量撞库 / 少量请求锁账号
+        loginRateLimitService.checkLoginIp(clientIp);
+        loginRateLimitService.checkLoginAccount(request.getUsername());
+
         User user = userMapper.selectOne(
                 Wrappers.<User>lambdaQuery().eq(User::getUsername, request.getUsername())
         );

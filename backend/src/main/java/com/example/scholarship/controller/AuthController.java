@@ -8,6 +8,7 @@ import com.example.scholarship.dto.LoginRequest;
 import com.example.scholarship.dto.LoginResponse;
 import com.example.scholarship.dto.UserInfo;
 import com.example.scholarship.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,13 +35,29 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        return Result.success(authService.login(request));
+    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                       HttpServletRequest httpRequest) {
+        return Result.success(authService.login(request, resolveClientIp(httpRequest)));
     }
 
     @GetMapping("/captcha")
-    public Result<CaptchaVO> captcha() {
-        return Result.success(authService.getCaptcha());
+    public Result<CaptchaVO> captcha(HttpServletRequest httpRequest) {
+        return Result.success(authService.getCaptcha(resolveClientIp(httpRequest)));
+    }
+
+    /**
+     * 取客户端 IP：直连场景使用 remoteAddr，不信任可由客户端伪造的 X-Forwarded-For。
+     * 本地 IPv6 回环统一归并为 127.0.0.1，避免同一台机器占两个限流桶。
+     */
+    private String resolveClientIp(HttpServletRequest request) {
+        String ip = request.getRemoteAddr();
+        if (ip == null || ip.isBlank()) {
+            return "unknown";
+        }
+        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
+            return "127.0.0.1";
+        }
+        return ip;
     }
 
     @GetMapping("/me")

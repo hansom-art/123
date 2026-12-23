@@ -3,7 +3,7 @@
     <el-card shadow="never" class="page-card">
       <PageHeader title="消息中心" description="站内消息提醒：申请审核、公示开始/结束、异议提交与处理结果" />
       <FilterBar>
-        <el-radio-group v-model="onlyUnread" @change="load">
+        <el-radio-group v-model="onlyUnread" @change="handleFilterChange">
           <el-radio-button :value="false">全部</el-radio-button>
           <el-radio-button :value="true">未读</el-radio-button>
         </el-radio-group>
@@ -11,7 +11,7 @@
         <el-button type="primary" plain :disabled="unreadTotal === 0" :loading="markingAll" @click="handleMarkAll">
           全部标为已读
         </el-button>
-        <span class="muted">共 {{ list.length }} 条，未读 {{ unreadTotal }} 条</span>
+        <span class="muted">共 {{ total }} 条，未读 {{ unreadTotal }} 条</span>
       </FilterBar>
 
       <SkeletonTable v-if="loading && list.length === 0" :rows="5" :columns="3" />
@@ -46,6 +46,17 @@
         :action-text="onlyUnread ? '查看全部' : ''"
         @action="showAll"
       />
+      <el-pagination
+        v-if="total > pageSize"
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next"
+        class="pager"
+        @current-change="load"
+        @size-change="handleFilterChange"
+      />
     </el-card>
   </div>
 </template>
@@ -72,16 +83,30 @@ const { role } = storeToRefs(useUserStore())
 
 const onlyUnread = ref(false)
 const list = ref([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(10)
 const unreadTotal = ref(0)
 const loading = ref(false)
 const markingAll = ref(false)
 
 onMounted(load)
 
+function handleFilterChange() {
+  page.value = 1
+  load()
+}
+
 async function load() {
   loading.value = true
   try {
-    list.value = await listNotifications({ onlyUnread: onlyUnread.value ? 1 : 0 })
+    const data = await listNotifications({
+      onlyUnread: onlyUnread.value ? 1 : 0,
+      page: page.value,
+      size: pageSize.value
+    })
+    list.value = data.records || []
+    total.value = data.total || 0
   } catch (e) {
     ElMessage.error(e.message)
   } finally {
@@ -101,6 +126,7 @@ async function refreshUnread() {
 
 function showAll() {
   onlyUnread.value = false
+  page.value = 1
   load()
 }
 
@@ -123,6 +149,7 @@ async function handleMarkAll() {
   try {
     await markAllNotificationsRead()
     ElMessage.success('已全部标为已读')
+    page.value = 1
     await load()
   } catch (e) {
     ElMessage.error(e.message)
@@ -237,6 +264,11 @@ async function handleOpen(item) {
 .notice-actions {
   flex-shrink: 0;
   font-size: 13px;
+}
+
+.pager {
+  margin-top: 16px;
+  justify-content: flex-end;
 }
 
 @media (max-width: 640px) {

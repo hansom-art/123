@@ -1,3 +1,8 @@
+param(
+    # Append LAN CORS origins for this process only (never persisted to .env.local)
+    [switch]$Lan
+)
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -47,7 +52,29 @@ if (-not $map.ContainsKey('JWT_EXPIRE_MINUTES') -or [string]::IsNullOrWhiteSpace
     $map['JWT_EXPIRE_MINUTES'] = '120'
 }
 
-# Persist prompted/generated values for next start
+# When start-dev.ps1 -Lan is used, append current LAN origins for this process only;
+# do not persist them into .env.local.
+$runtimeCorsOrigins = $map['CORS_ALLOWED_ORIGINS']
+if ($Lan) {
+    try {
+        $lanIps = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
+            Select-Object -ExpandProperty IPAddress -Unique
+    } catch {
+        $lanIps = @()
+    }
+    $corsOrigins = @($map['CORS_ALLOWED_ORIGINS'] -split ',' |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    foreach ($ip in $lanIps) {
+        $origin = "http://${ip}:5173"
+        if ($corsOrigins -notcontains $origin) {
+            $corsOrigins += $origin
+        }
+    }
+    $runtimeCorsOrigins = ($corsOrigins | Select-Object -Unique) -join ','
+}
+
+# Persist prompted/generated values for next start (without transient -Lan origins)
 $map.GetEnumerator() | Sort-Object Key | ForEach-Object { "$($_.Key)=$($_.Value)" } |
     Set-Content -Path $envFile -Encoding utf8
 
@@ -55,6 +82,11 @@ $map.GetEnumerator() | Sort-Object Key | ForEach-Object { "$($_.Key)=$($_.Value)
 foreach ($key in $map.Keys) {
     [Environment]::SetEnvironmentVariable($key, $map[$key], 'Process')
 }
+if ($Lan) {
+    [Environment]::SetEnvironmentVariable('CORS_ALLOWED_ORIGINS', $runtimeCorsOrigins, 'Process')
+    Write-Host "LAN mode: CORS origins for this run = $runtimeCorsOrigins" -ForegroundColor Yellow
+}
+
 
 Write-Host "Starting backend on http://localhost:8080 ..." -ForegroundColor Cyan
 Push-Location $backend

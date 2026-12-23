@@ -43,7 +43,7 @@
           </li>
           <li>
             <span class="point-icon"><MenuIcon name="megaphone" :size="18" /></span>
-            <span>5 个工作日自动公示，到期自动结束</span>
+            <span>公示天数按项目配置，到期自动结束</span>
           </li>
           <li>
             <span class="point-icon"><MenuIcon name="shield" :size="18" /></span>

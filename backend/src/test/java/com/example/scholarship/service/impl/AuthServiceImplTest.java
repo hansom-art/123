@@ -11,6 +11,7 @@ import com.example.scholarship.entity.Department;
 import com.example.scholarship.entity.User;
 import com.example.scholarship.mapper.UserMapper;
 import com.example.scholarship.service.CaptchaService;
+import com.example.scholarship.service.LoginRateLimitService;
 import com.example.scholarship.service.OperationLogService;
 import com.example.scholarship.service.OrgService;
 import com.example.scholarship.util.JwtUtil;
@@ -29,6 +30,8 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -49,6 +52,8 @@ class AuthServiceImplTest {
     private OperationLogService operationLogService;
     @Mock
     private CaptchaService captchaService;
+    @Mock
+    private LoginRateLimitService loginRateLimitService;
 
     private AuthServiceImpl service;
 
@@ -58,7 +63,7 @@ class AuthServiceImplTest {
         TableInfoHelper.initTableInfo(assistant, User.class);
         TableInfoHelper.initTableInfo(assistant, Department.class);
         service = new AuthServiceImpl(userMapper, jwtUtil, passwordEncoder, orgService, operationLogService,
-                captchaService);
+                captchaService, loginRateLimitService);
     }
 
     @Test
@@ -71,7 +76,7 @@ class AuthServiceImplTest {
         LoginRequest request = new LoginRequest();
         request.setUsername("2224012101");
         request.setPassword("123456");
-        LoginResponse response = service.login(request);
+        LoginResponse response = service.login(request, "127.0.0.1");
 
         assertThat(response.getToken()).isEqualTo("token-1");
         assertThat(response.getMustChangePassword()).isTrue();
@@ -88,7 +93,7 @@ class AuthServiceImplTest {
         request.setUsername("2224012101");
         request.setPassword("123456");
 
-        assertThatThrownBy(() -> service.login(request))
+        assertThatThrownBy(() -> service.login(request, "127.0.0.1"))
                 .isInstanceOf(BizException.class)
                 .extracting("code").isEqualTo(403);
     }
@@ -102,7 +107,7 @@ class AuthServiceImplTest {
         request.setUsername("2224012101");
         request.setPassword("123456");
 
-        assertThatThrownBy(() -> service.login(request))
+        assertThatThrownBy(() -> service.login(request, "127.0.0.1"))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("账号已锁定")
                 .extracting("code").isEqualTo(423);
@@ -122,7 +127,7 @@ class AuthServiceImplTest {
         request.setCaptchaId("cid");
         request.setCaptchaCode("ABCD");
 
-        assertThatThrownBy(() -> service.login(request))
+        assertThatThrownBy(() -> service.login(request, "127.0.0.1"))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("账号已锁定 15 分钟")
                 .extracting("code").isEqualTo(423);
@@ -138,14 +143,14 @@ class AuthServiceImplTest {
         request.setUsername("2224012101");
         request.setPassword("123456");
 
-        assertThatThrownBy(() -> service.login(request))
+        assertThatThrownBy(() -> service.login(request, "127.0.0.1"))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("请输入验证码");
 
         when(captchaService.validate("cid", "abcd")).thenReturn(false);
         request.setCaptchaId("cid");
         request.setCaptchaCode("abcd");
-        assertThatThrownBy(() -> service.login(request))
+        assertThatThrownBy(() -> service.login(request, "127.0.0.1"))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("验证码错误或已失效");
 
@@ -155,7 +160,7 @@ class AuthServiceImplTest {
         when(passwordEncoder.matches("123456", "oldHash")).thenReturn(true);
         when(jwtUtil.generateToken(1L, "2224012101", "李小明", 0, 2)).thenReturn("token-2");
 
-        LoginResponse response = service.login(request);
+        LoginResponse response = service.login(request, "127.0.0.1");
 
         assertThat(response.getToken()).isEqualTo("token-2");
         verify(userMapper).update(any(), any());
@@ -173,7 +178,7 @@ class AuthServiceImplTest {
         request.setUsername("2224012101");
         request.setPassword("123456");
 
-        LoginResponse response = service.login(request);
+        LoginResponse response = service.login(request, "127.0.0.1");
 
         assertThat(response.getToken()).isEqualTo("token-3");
         verify(captchaService, never()).validate(any(), any());
@@ -185,7 +190,31 @@ class AuthServiceImplTest {
         CaptchaVO vo = new CaptchaVO("cid", "data:image/svg+xml;base64,AA==");
         when(captchaService.generate()).thenReturn(vo);
 
-        assertThat(service.getCaptcha()).isSameAs(vo);
+        assertThat(service.getCaptcha("127.0.0.1")).isSameAs(vo);
+    }
+
+    @Test
+    void loginRejectsWhenIpRateLimited() {
+        doThrow(new BizException(429, "登录请求过于频繁，请 1 分钟后再试"))
+                .when(loginRateLimitService).checkLoginIp("10.0.0.1");
+        LoginRequest request = new LoginRequest();
+        request.setUsername("admin01");
+        request.setPassword("123456");
+
+        assertThatThrownBy(() -> service.login(request, "10.0.0.1"))
+                .isInstanceOf(BizException.class)
+                .extracting("code").isEqualTo(429);
+        verify(userMapper, never()).selectOne(any());
+        verify(loginRateLimitService, never()).checkLoginAccount(anyString());
+    }
+
+    @Test
+    void getCaptchaChecksIpRateLimit() {
+        CaptchaVO vo = new CaptchaVO("cid", "data:image/svg+xml;base64,AA==");
+        when(captchaService.generate()).thenReturn(vo);
+
+        assertThat(service.getCaptcha("10.0.0.2")).isSameAs(vo);
+        verify(loginRateLimitService).checkCaptchaIp("10.0.0.2");
     }
 
     @Test

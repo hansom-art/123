@@ -45,4 +45,7 @@ public interface UserService {
 
     /** 按班级批量停用/启用学生（仅管理员）：status 0 启用 1 停用 */
     BatchStatusResultVO batchUpdateStatus(BatchStatusRequest request);
+
+    /** 解锁被登录失败锁定的账号（仅管理员），清零失败次数并解除锁定 */
+    UserVO unlockAccount(Long id);
 }

@@ -311,6 +311,32 @@ class UserServiceImplTest {
     }
 
     @Test
+    void unlockResetsFailedAttemptsAndLockedUntil() {
+        User target = student(4L, "2224012103", "计算机24-1");
+        target.setFailedAttempts(5);
+        target.setLockedUntil(java.time.LocalDateTime.now().plusMinutes(10));
+        when(userMapper.selectById(4L)).thenReturn(target);
+
+        var result = service.unlockAccount(4L);
+
+        assertThat(result.getLocked()).isFalse();
+        assertThat(result.getFailedAttempts()).isZero();
+        assertThat(target.getFailedAttempts()).isZero();
+        assertThat(target.getLockedUntil()).isNull();
+        verify(userMapper).updateById(target);
+        verify(operationLogService).record(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void unlockRequiresAdmin() {
+        UserContext.set(new UserContext.LoginUser(7L, "teacher01", "张老师", Roles.COUNSELOR));
+
+        assertThatThrownBy(() -> service.unlockAccount(4L))
+                .isInstanceOf(BizException.class)
+                .extracting("code").isEqualTo(403);
+    }
+
+    @Test
     void batchResetByAdminResetsAllStudentsInClass() {
         ClassInfo clazz = clazz(5L, "计算机24-1", 1L);
         when(classInfoMapper.selectOne(any())).thenReturn(clazz);

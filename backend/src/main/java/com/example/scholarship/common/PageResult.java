@@ -3,7 +3,7 @@ package com.example.scholarship.common;
 import java.util.List;
 
 /**
- * 分页返回体：用于 GET /api/applications、GET /api/logs、GET /api/users 三处分页接口。
+ * 分页返回体：用于 GET /api/applications、/api/logs、/api/users、/api/notifications 四处分页接口。
  */
 public class PageResult<T> {
 

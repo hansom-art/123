@@ -26,6 +26,8 @@ export default defineConfig({
     }
   },
   server: {
+    // 默认只监听 localhost；需要手机局域网调试时用 scripts/start-dev.ps1 -Lan 显式开启
+    host: process.env.DEV_LAN === '1' ? true : 'localhost',
     port: 5173,
     strictPort: true,
     // 不配 proxy：跨域由后端 CorsFilter 处理

@@ -28,6 +28,8 @@ public class GlobalExceptionHandler {
             status = HttpStatus.FORBIDDEN;
         } else if (e.getCode() == HttpStatus.LOCKED.value()) {
             status = HttpStatus.LOCKED;
+        } else if (e.getCode() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+            status = HttpStatus.TOO_MANY_REQUESTS;
         } else {
             status = HttpStatus.BAD_REQUEST;
         }
