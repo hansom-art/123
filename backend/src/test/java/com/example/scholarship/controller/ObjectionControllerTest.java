@@ -108,14 +108,14 @@ class ObjectionControllerTest {
 
     @Test
     void handleForbiddenReturns403() throws Exception {
-        when(objectionService.handle(eq(9L), any())).thenThrow(new BizException(403, "只能处理本系申诉"));
+        when(objectionService.handle(eq(9L), any())).thenThrow(new BizException(403, "只能处理本系学生的申诉"));
 
         mockMvc.perform(put("/api/objections/9/handle")
                         .header("Authorization", "Bearer token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"result\":1,\"opinion\":\"维持原判\"}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.msg").value("只能处理本系申诉"));
+                .andExpect(jsonPath("$.msg").value("只能处理本系学生的申诉"));
     }
 
     @Test

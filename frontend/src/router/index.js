@@ -72,7 +72,7 @@ const routes = [
         path: 'notices',
         name: 'notices',
         component: () => import('@/views/NoticeAdminView.vue'),
-        meta: { title: '公示管理', roles: [3] }
+        meta: { title: '公示与申诉', roles: [2, 3] }
       },
       {
         path: 'publicity',

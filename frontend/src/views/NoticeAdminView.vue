@@ -1,12 +1,17 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">公示天数按项目配置（默认 5 个工作日），期间学生可提申诉</span>
+      <span class="muted">
+        {{ isCounselor
+          ? '仅显示本系学生提交的申诉，可在此维持原判或改判'
+          : '公示天数按项目配置（默认 5 个工作日），期间学生可提申诉' }}
+      </span>
       <div class="spacer" />
       <el-button @click="loadAll">刷新</el-button>
-      <el-button type="primary" @click="openCreate">发起公示</el-button>
+      <el-button v-if="isAdmin" type="primary" @click="openCreate">发起公示</el-button>
     </div>
 
+    <template v-if="isAdmin">
     <div class="section-title">公示批次</div>
     <SkeletonTable v-if="loadingNotice && notices.length === 0" :rows="4" :columns="6" />
     <el-table v-else-if="notices.length" :data="notices" v-loading="loadingNotice">
@@ -35,7 +40,9 @@
       title="还没有公示批次"
       description="选择项目发起公示后，批次会显示在这里；公示期间可查看明细并处理申诉"
     />
+    </template>
 
+    <template v-if="isCounselor">
     <div class="section-title">申诉处理</div>
     <div class="toolbar">
       <el-select v-model="objectionStatus" placeholder="全部状态" clearable class="filter" @change="loadObjections">
@@ -65,9 +72,10 @@
       </el-table-column>
     </el-table>
     <EmptyState v-else title="没有申诉记录" description="公示期内学生提交的申诉会显示在这里，可在此维持原判或改判" />
+    </template>
   </el-card>
 
-  <el-dialog v-model="createVisible" title="发起公示" width="520px" @closed="resetCreate">
+  <el-dialog v-if="isAdmin" v-model="createVisible" title="发起公示" width="520px" @closed="resetCreate">
     <el-form label-width="110px">
       <el-form-item label="评审项目" required>
         <el-select v-model="createForm.projectId" placeholder="请选择项目" class="full">
@@ -108,7 +116,7 @@
     </template>
   </el-dialog>
 
-  <el-dialog v-model="detailVisible" title="公示明细（脱敏）" width="720px">
+  <el-dialog v-if="isAdmin" v-model="detailVisible" title="公示明细（脱敏）" width="720px">
     <el-descriptions v-if="detail" :column="2" border>
       <el-descriptions-item label="评审项目" :span="2">{{ detail.projectName }}</el-descriptions-item>
       <el-descriptions-item label="开始日期">{{ formatDate(detail.startDate) }}</el-descriptions-item>
@@ -136,7 +144,7 @@
     </template>
   </el-dialog>
 
-  <el-dialog v-model="handleVisible" title="处理申诉" width="520px" @closed="resetHandle">
+  <el-dialog v-if="isCounselor" v-model="handleVisible" title="处理申诉" width="520px" @closed="resetHandle">
     <el-descriptions v-if="handleTarget.id" :column="1" border class="handle-info">
       <el-descriptions-item label="学生">
         {{ handleTarget.realName }}（{{ handleTarget.className }}）
@@ -173,6 +181,8 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useUserStore } from '@/store/user'
 import { listProjects } from '@/api/project'
 import { closeNotice, createNotice, exportNotice, listNotices } from '@/api/notice'
 import { handleObjection, listObjections } from '@/api/objection'
@@ -180,6 +190,11 @@ import { formatDate } from '@/utils/format'
 import { filenameFromResponse, saveBlob } from '@/utils/file'
 import EmptyState from '@/components/EmptyState.vue'
 import SkeletonTable from '@/components/SkeletonTable.vue'
+
+const userStore = useUserStore()
+const { role } = storeToRefs(userStore)
+const isAdmin = computed(() => role.value === 3)
+const isCounselor = computed(() => role.value === 2)
 
 const notices = ref([])
 const objections = ref([])
@@ -223,16 +238,24 @@ const handleTarget = reactive({ id: null, realName: '', className: '', content: 
 const handleForm = reactive({ result: 1, opinion: '' })
 
 onMounted(async () => {
-  try {
-    projects.value = await listProjects({})
-  } catch (e) {
-    ElMessage.error(e.message)
+  if (isAdmin.value) {
+    try {
+      projects.value = await listProjects({})
+    } catch (e) {
+      ElMessage.error(e.message)
+    }
+    await loadNotices()
+  } else if (isCounselor.value) {
+    await loadObjections()
   }
-  await loadAll()
 })
 
 async function loadAll() {
-  await Promise.all([loadNotices(), loadObjections()])
+  if (isAdmin.value) {
+    await loadNotices()
+  } else if (isCounselor.value) {
+    await loadObjections()
+  }
 }
 
 async function loadNotices() {

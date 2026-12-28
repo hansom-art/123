@@ -9,7 +9,7 @@
   <rect x="0" y="0" width="1560" height="940" fill="#ffffff"/>
 
   <text x="40" y="42" font-size="24" font-weight="bold" fill="#1f2d3d">奖助学金评审流程管理系统 · 项目全景图</text>
-  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固 + 项目选项完成 · 14 张表 / 61 个接口 / 15 个页面 / 65 个账号</text>
+  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固 + 项目选项 + 铃铛与申诉权限完成 · 14 张表 / 61 个接口 / 15 个页面 / 65 个账号</text>
 
   <!-- 根节点 -->
   <rect x="40" y="400" width="230" height="120" rx="12" fill="#1f2d3d"/>
@@ -29,14 +29,14 @@
   <text x="370" y="156" font-size="14" fill="#333333">学生提交申请 → 老师审核（建档录 A/B/C）</text>
   <text x="370" y="182" font-size="14" fill="#333333">辅导员审核（通过 / 驳回）</text>
   <text x="370" y="208" font-size="14" fill="#333333">管理员发起公示（5 个工作日）</text>
-  <text x="370" y="234" font-size="14" fill="#333333">申诉处理 → 结束公示</text>
+  <text x="370" y="234" font-size="14" fill="#333333">本系辅导员处理申诉 → 结束公示</text>
 
   <!-- 域 ② 角色与页面 -->
   <rect x="350" y="286" width="330" height="156" rx="10" fill="#f0f9eb" stroke="#67c23a" stroke-width="1.5"/>
   <text x="370" y="316" font-size="17" font-weight="bold" fill="#3f7f2a">② 角色与页面（12 个）</text>
   <text x="370" y="346" font-size="14" fill="#333333">学生：我的申请 / 公示公告</text>
   <text x="370" y="372" font-size="14" fill="#333333">辅导员：申请查询（审核 / 驳回 / 批量）</text>
-  <text x="370" y="398" font-size="14" fill="#333333">辅导员：统计看板（本系）</text>
+  <text x="370" y="398" font-size="14" fill="#333333">辅导员：看板（本系）· /notices 申诉处理</text>
   <text x="370" y="424" font-size="14" fill="#333333">管理员：组织架构 / 学生账号 / 日志 / 消息中心</text>
 
   <!-- 域 ③ 数据与接口 -->
@@ -67,15 +67,15 @@
   <text x="740" y="142" font-size="14" fill="#333333">建档：0 提交 → 2 待审核 → 4 通过（录 A/B/C）</text>
   <text x="740" y="172" font-size="14" fill="#333333">奖学金：0 提交 → 2 待审核 → 4 通过（占用名额）</text>
   <text x="740" y="202" font-size="14" fill="#333333">4 → 3 公示中　3 → 4 结束公示　2 → 5 驳回 → 0 重提</text>
-  <text x="740" y="232" font-size="14" fill="#333333">建档不占名额；公示结束写 poverty_cert；申诉改判 3→5 回退名额</text>
+  <text x="740" y="232" font-size="14" fill="#333333">建档不占名额；公示结束写 poverty_cert；本系辅导员处理申诉，改判 3→5 回退名额</text>
 
   <!-- 详情 B：页面 -->
   <rect x="720" y="286" width="800" height="190" rx="10" fill="#ffffff" stroke="#67c23a" stroke-width="1.5"/>
   <text x="740" y="316" font-size="16" font-weight="bold" fill="#3f7f2a">页面与角色（15 个 Vue 页面）</text>
   <text x="740" y="352" font-size="14" fill="#333333">学生　/applications 我的申请　·　/publicity 公示公告</text>
   <text x="740" y="382" font-size="14" fill="#333333">老师　/application-query 审核录入 A/B/C</text>
-  <text x="740" y="412" font-size="14" fill="#333333">辅导员　/application-query（审核/批量）· /stats（本系看板）</text>
-  <text x="740" y="442" font-size="14" fill="#333333">管理员　/projects /quotas /notices /application-query（导出/打印）· /students · /stats · /logs · /org（含学生管理）</text>
+  <text x="740" y="412" font-size="14" fill="#333333">辅导员　/application-query（审核/批量）· /stats（本系看板）· /notices（申诉处理）</text>
+  <text x="740" y="442" font-size="14" fill="#333333">管理员　/projects /quotas /notices（公示/导出）· /application-query（导出/打印）· /students · /stats · /logs · /org（含学生管理，不处理申诉）</text>
 
   <!-- 详情 C：数据表 -->
   <rect x="720" y="496" width="800" height="190" rx="10" fill="#ffffff" stroke="#e6a23c" stroke-width="1.5"/>

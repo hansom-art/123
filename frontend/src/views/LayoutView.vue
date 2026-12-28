@@ -348,8 +348,9 @@ async function refreshUnread() {
 
 async function loadRecent() {
   try {
-    const list = await listNotifications({})
-    recent.value = (Array.isArray(list) ? list : []).slice(0, 8)
+    const data = await listNotifications({ page: 1, size: 8 })
+    const records = data && Array.isArray(data.records) ? data.records : []
+    recent.value = records.slice(0, 8)
   } catch (e) {
     recent.value = []
   }
@@ -358,7 +359,7 @@ async function loadRecent() {
 function noticeRoute(item) {
   if (item.bizType === 'NOTICE') return '/publicity'
   if (item.bizType === 'APPLICATION') return role.value === 0 ? '/applications' : '/application-query'
-  if (item.bizType === 'OBJECTION') return role.value === 3 ? '/notices' : '/publicity'
+  if (item.bizType === 'OBJECTION') return role.value === 2 ? '/notices' : '/publicity'
   return ''
 }
 
@@ -403,6 +404,7 @@ const MENUS = {
         { path: '/application-query', label: '申请查询', icon: 'list' },
         { path: '/students', label: '学生账号', icon: 'users' },
         { path: '/stats', label: '统计看板', icon: 'chart' },
+        { path: '/notices', label: '申诉处理', icon: 'megaphone' },
         { path: '/publicity', label: '公示公告', icon: 'megaphone' }
       ]
     }

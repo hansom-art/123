@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+
 ### Added
 - Open-source repository files: LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue/PR templates, CI.
 - Environment-based configuration for DB password, JWT secret, CORS and frontend API base URL.
@@ -12,6 +13,17 @@ All notable changes to this project are documented here.
 ### Changed
 - Real upload materials moved outside the repository; `.gitignore` rewritten in UTF-8.
 - Security scan: DB/JWT hardcoded secrets removed; remaining default student password documented.
+
+## [2.6.2] - 2026-12-28
+
+### Fixed
+- Top-bar notification bell showed "暂无消息" despite an unread badge: `LayoutView.vue` now reads the paginated `records` array from `GET /api/notifications?page=1&size=8` (CR-2026-018).
+
+### Changed
+- Objection handling moved from administrators to the student's department counselor (role=2): `GET /api/objections` returns only the counselor's department appeals and `PUT /api/objections/{id}/handle` is rejected across departments with 403; admins and students get 403 (CR-2026-018).
+- New objections now notify only active counselors of the student's department; `/notices` is open to counselors (appeal handling only) while admins keep publicity batches/export; home page and notification routing updated by role.
+- 27 test classes / 229 tests, instruction coverage 71.5%, branch coverage 55.6%. Documentation baseline updated to requirement spec v2.17, feasibility v2.6, test report v2.11, CR-2026-001-018.
+
 
 ## [2.6.1] - 2026-12-28
 

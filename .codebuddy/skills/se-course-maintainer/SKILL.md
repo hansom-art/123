@@ -30,7 +30,7 @@ description: This skill should be used when maintaining this software-engineerin
 5. 新功能先更新需求基线/变更单，再实现；不直接改代码。
 6. 不重跑 `init.sql` 覆盖真实库；真实库已有手工验收数据。
 7. 不直接改 `.docx`；先改 `.md`，再用 `md2docx.py` 生成。
-8. 历史段落里的旧数字/旧词可以保留，但当前章节、需求规格、可行性、RePPIT 正文必须与 v2.5 基线一致。
+8. 历史段落里的旧数字/旧词可以保留，但当前章节、需求规格、可行性、RePPIT 正文必须与 v2.6 基线一致。
 
 ## 工作流决策
 
@@ -70,7 +70,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py --json --output "
 实际：45 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生。
 当前章节不一致：README 顶部、HANDOFF 第 31 行。
 缺失：可行性报告 v2、测试报告 v2；RePPIT 四件仍是评议主题。
-建议顺序：需求规格 v2.16 → 可行性 v2.5 → RePPIT 四件 → 测试报告。
+建议顺序：需求规格 v2.17 → 可行性 v2.6 → RePPIT 四件 → 测试报告。
 是否按这个清单改？
 ```
 
@@ -156,7 +156,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/handoff_snapshot.py
 | 页面 | 15 个 |
 | 账号 / 学生 | 65 / 62 |
 | 种子申请 | 31 条 |
-| 需求基线 | v2.16（CR-001 至 CR-017） |
+| 需求基线 | v2.17（CR-001 至 CR-018） |
 | 待实现 | 无；AR-07 绩点/排名阈值未实现 |
 | 待重写 | 无；RePPIT 四件、可行性 v2、测试报告 v2 已完成 |
 

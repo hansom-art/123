@@ -77,10 +77,10 @@
           />
           <div class="stat-sub">{{ dashboardStats.rateText }}</div>
         </el-card>
-        <el-card v-if="role === 3" shadow="never" class="stat-card" v-loading="loading.objections">
+        <el-card v-if="role === 2" shadow="never" class="stat-card" v-loading="loading.objections">
           <div class="stat-label">待处理申诉</div>
           <div class="stat-value num">{{ objectionPending }}</div>
-          <div class="stat-sub">公示期内的学生申诉</div>
+          <div class="stat-sub">本系学生公示期内的申诉</div>
         </el-card>
       </div>
       <el-card shadow="never" class="quick-card">
@@ -94,6 +94,7 @@
             <el-button @click="go('/notices')">公示管理</el-button>
             <el-button @click="go('/students')">学生账号</el-button>
           </template>
+          <el-button v-if="role === 2" @click="go('/notices')">申诉处理</el-button>
           <el-button @click="go('/publicity')">公示公告</el-button>
         </div>
       </el-card>
@@ -151,7 +152,7 @@ const roleTip = computed(() => {
   }
   if (role.value === 2) {
     return departmentName.value
-      ? `辅导员 · ${departmentName.value} · 可管理本系全部班级`
+      ? `辅导员 · ${departmentName.value} · 可管理本系全部班级与申诉`
       : '辅导员 · 未分配系，请联系管理员'
   }
   if (role.value === 3) {
@@ -295,7 +296,7 @@ async function loadTeacherWorkspace() {
     loading.dashboard = false
   }
 
-  if (role.value === 3) {
+  if (role.value === 2) {
     loading.objections = true
     try {
       const list = await listObjections({ status: 0 })

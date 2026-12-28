@@ -160,7 +160,7 @@ async function handleMarkAll() {
 
 function targetRoute(item) {
   if (item.bizType === 'NOTICE') return '/publicity'
-  if (item.bizType === 'OBJECTION') return '/notices'
+  if (item.bizType === 'OBJECTION') return role.value === 2 ? '/notices' : '/publicity'
   if (item.bizType === 'APPLICATION') return role.value === 0 ? '/applications' : '/application-query'
   return ''
 }

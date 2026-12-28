@@ -41,6 +41,7 @@ import java.util.stream.Collectors;
 /**
  * 申诉业务实现。
  * 规则：仅公示期内、本人公示中的申请可提；同一申请只能有一条待处理申诉；
+ *      仅学生所在系辅导员（role=2）可查看与处理，跨系 403；管理员不再处理申诉；
  *      处理结果 1 维持原判（申请不变）/ 2 改判（3→5 驳回、回退名额、意见写入 reject_reason）。
  */
 @Service
@@ -124,26 +125,41 @@ public class ObjectionServiceImpl implements ObjectionService {
 
         operationLogService.record("提交申诉", "OBJECTION", objection.getId(), null, 0,
                 request.getContent().trim());
-        notifyAdmins(application, objection, request.getContent().trim());
+        notifyCounselors(application, objection, request.getContent().trim());
         return toVO(objectionMapper.selectById(objection.getId()));
     }
 
     @Override
     public List<ObjectionVO> list(Integer status) {
-        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User counselor = requireCounselor();
+        Long deptId = counselor.getDepartmentId();
         List<Objection> objections = objectionMapper.selectList(Wrappers.<Objection>lambdaQuery()
                 .eq(status != null, Objection::getStatus, status)
                 .orderByDesc(Objection::getCreatedAt));
-        return objections.stream().map(this::toVO).toList();
+        return objections.stream()
+                .filter(o -> deptId.equals(orgService.departmentOfStudent(o.getStudentId())))
+                .map(this::toVO)
+                .toList();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ObjectionVO handle(Long id, ObjectionHandleRequest request) {
-        Roles.check(UserContext.getRole(), Roles.ADMIN);
+        User counselor = requireCounselor();
         Objection objection = objectionMapper.selectById(id);
         if (objection == null) {
             throw new BizException("申诉不存在");
+        }
+        Application application = applicationMapper.selectById(objection.getApplicationId());
+        if (application == null) {
+            throw new BizException("申诉对应的申请不存在");
+        }
+        Long studentDept = orgService.departmentOfStudent(application.getStudentId());
+        if (studentDept == null) {
+            throw new BizException("该学生所在班级未挂系，请联系管理员维护组织架构");
+        }
+        if (!counselor.getDepartmentId().equals(studentDept)) {
+            throw new BizException(403, "只能处理本系学生的申诉");
         }
         if (objection.getStatus() == null || objection.getStatus() != 0) {
             throw new BizException("该申诉已处理，不能重复处理");
@@ -153,10 +169,6 @@ public class ObjectionServiceImpl implements ObjectionService {
         String opinion = request.getOpinion().trim();
 
         if (result == 2) {
-            Application application = applicationMapper.selectById(objection.getApplicationId());
-            if (application == null) {
-                throw new BizException("申诉对应的申请不存在");
-            }
             if (application.getStatus() == null || application.getStatus() != 3) {
                 throw new BizException("申请当前状态为「" + Dicts.applicationStatus(application.getStatus())
                         + "」，不能改判");
@@ -196,18 +208,26 @@ public class ObjectionServiceImpl implements ObjectionService {
 
     // ------------------------------------------------------------------ 站内通知（失败不影响主业务）
 
-    /** 学生提交申诉后通知全部未停用管理员（role=3） */
-    private void notifyAdmins(Application application, Objection objection, String content) {
+    /** 学生提交申诉后通知学生所在系全部未停用辅导员（role=2） */
+    private void notifyCounselors(Application application, Objection objection, String content) {
         try {
-            List<User> admins = userMapper.selectList(Wrappers.<User>lambdaQuery()
-                    .eq(User::getRole, Roles.ADMIN));
-            if (admins == null || admins.isEmpty()) {
+            Long deptId = orgService.departmentOfStudent(application.getStudentId());
+            if (deptId == null) {
                 return;
             }
-            List<Long> ids = admins.stream()
+            List<User> counselors = userMapper.selectList(Wrappers.<User>lambdaQuery()
+                    .eq(User::getRole, Roles.COUNSELOR));
+            if (counselors == null || counselors.isEmpty()) {
+                return;
+            }
+            List<Long> ids = counselors.stream()
+                    .filter(u -> deptId.equals(u.getDepartmentId()))
                     .filter(u -> u.getStatus() == null || u.getStatus() != 1)
                     .map(User::getId)
                     .toList();
+            if (ids.isEmpty()) {
+                return;
+            }
             Project project = projectMapper.selectById(application.getProjectId());
             String projectName = project == null ? "评审项目" : project.getName();
             UserContext.LoginUser login = UserContext.get();
@@ -221,6 +241,19 @@ public class ObjectionServiceImpl implements ObjectionService {
     }
 
     // ------------------------------------------------------------------ 内部方法
+
+    /** 当前登录辅导员（role=2）且必须已绑定系；管理员/学生 403 */
+    private User requireCounselor() {
+        Roles.check(UserContext.getRole(), Roles.COUNSELOR);
+        User user = userMapper.selectById(UserContext.getUserId());
+        if (user == null) {
+            throw new BizException(401, "用户不存在或已被删除");
+        }
+        if (user.getDepartmentId() == null) {
+            throw new BizException("当前辅导员未绑定系，请联系管理员维护组织架构");
+        }
+        return user;
+    }
 
     /** 改判回退名额：按学生所在系回退，条件更新 used_num > 0 才 -1 */
     private void releaseQuota(Application application) {
