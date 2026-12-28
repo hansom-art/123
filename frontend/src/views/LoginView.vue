@@ -43,7 +43,6 @@
 
         <el-form-item prop="password">
           <el-input
-            ref="passwordInputRef"
             v-model="form.password"
             type="password"
             placeholder="密码"
@@ -110,25 +109,6 @@
         class="login-error"
       />
 
-      <div class="demo-block">
-        <p class="demo-label">演示账号 · 点击填入，初始密码 123456</p>
-        <div class="demo-pills">
-          <button
-            v-for="item in demoAccounts"
-            :key="item.username"
-            type="button"
-            class="demo-pill"
-            :title="changedAccounts[item.username] ? '该账号已改密，点击只填入账号' : '点击填入账号和初始密码'"
-            @click="fillDemo(item.username)"
-          >
-            {{ item.role }} {{ item.username }}
-          </button>
-        </div>
-        <p v-if="hasChangedDemo" class="demo-hint">
-          已改密的演示账号仅填入账号，请输入新密码（管理员重置后密码恢复为 123456）
-        </p>
-      </div>
-
       <footer class="login-footer">
         <span>学号脱敏公示</span>
         <i aria-hidden="true"></i>
@@ -141,16 +121,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { getCaptchaApi } from '@/api/auth'
-import {
-  DEMO_ACCOUNTS,
-  DEMO_PASSWORD,
-  isDemoPasswordChanged,
-  setDemoPasswordChanged
-} from '@/utils/demo'
 
 const router = useRouter()
 const route = useRoute()
@@ -159,7 +133,6 @@ const userStore = useUserStore()
 const REMEMBER_KEY = 'remember_username'
 
 const formRef = ref(null)
-const passwordInputRef = ref(null)
 const loading = ref(false)
 const remember = ref(false)
 const errorMessage = ref('')
@@ -172,16 +145,6 @@ const form = reactive({
   password: '',
   captchaCode: ''
 })
-
-const demoAccounts = DEMO_ACCOUNTS
-const changedAccounts = reactive({})
-const hasChangedDemo = computed(() => demoAccounts.some((item) => changedAccounts[item.username]))
-
-function refreshDemoState() {
-  demoAccounts.forEach((item) => {
-    changedAccounts[item.username] = isDemoPasswordChanged(item.username)
-  })
-}
 
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
@@ -213,29 +176,12 @@ async function loadCaptcha() {
 }
 
 onMounted(() => {
-  refreshDemoState()
   const saved = localStorage.getItem(REMEMBER_KEY)
   if (saved) {
     form.username = saved
     remember.value = true
   }
 })
-
-function fillDemo(username) {
-  const changed = !!changedAccounts[username]
-  form.username = username
-  form.password = changed ? '' : DEMO_PASSWORD
-  errorMessage.value = ''
-  if (formRef.value) {
-    formRef.value.clearValidate()
-  }
-  if (changed) {
-    ElMessage.info('该演示账号已改密，请输入新密码')
-    if (passwordInputRef.value) {
-      passwordInputRef.value.focus()
-    }
-  }
-}
 
 async function handleLogin() {
   if (!formRef.value) return
@@ -256,8 +202,6 @@ async function handleLogin() {
       payload.captchaCode = form.captchaCode.trim()
     }
     await userStore.login(payload)
-    // 成功登录即说明该密码有效：非默认密码记为已改密，默认密码则清除标记
-    setDemoPasswordChanged(username, form.password !== DEMO_PASSWORD)
     if (remember.value) {
       localStorage.setItem(REMEMBER_KEY, username)
     } else {
@@ -389,51 +333,6 @@ async function handleLogin() {
 
 .login-error {
   margin-top: 16px;
-}
-
-.demo-block {
-  margin-top: 20px;
-}
-
-.demo-label {
-  margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--app-text-3);
-}
-
-.demo-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.demo-pill {
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  background: var(--app-surface);
-  font-size: 12px;
-  color: var(--app-text-2);
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.demo-pill:hover {
-  border-color: var(--app-primary);
-  color: var(--app-primary);
-}
-
-.demo-pill:focus-visible {
-  outline: 2px solid var(--app-primary);
-  outline-offset: 2px;
-}
-
-.demo-hint {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--app-text-3);
 }
 
 .login-footer {
