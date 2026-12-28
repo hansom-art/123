@@ -240,6 +240,7 @@ import {
   markNotificationRead
 } from '@/api/notification'
 import { formatDateTime } from '@/utils/format'
+import { setDemoPasswordChanged } from '@/utils/demo'
 import MenuIcon from '@/components/MenuIcon.vue'
 import SideMenu from '@/components/SideMenu.vue'
 
@@ -569,6 +570,8 @@ async function handleChangePassword() {
     })
     ElMessage.success('密码已修改，请重新登录')
     pwdVisible.value = false
+    // 记录演示账号已改密，登录页胶囊按钮不再自动填入默认密码
+    setDemoPasswordChanged(userStore.userInfo && userStore.userInfo.username, true)
     userStore.logout()
     router.replace('/login')
   } catch (e) {
