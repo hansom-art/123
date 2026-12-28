@@ -25,6 +25,10 @@ public class Project {
 
     private BigDecimal amount;
 
+    /** 金额档位名称（如 一等 / 国家助学金二等）；NULL 表示未分档（CR-2026-016） */
+    @TableField("amount_label")
+    private String amountLabel;
+
     @TableField("total_quota")
     private Integer totalQuota;
 
@@ -88,6 +92,14 @@ public class Project {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public String getAmountLabel() {
+        return amountLabel;
+    }
+
+    public void setAmountLabel(String amountLabel) {
+        this.amountLabel = amountLabel;
     }
 
     public Integer getTotalQuota() {

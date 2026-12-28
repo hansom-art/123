@@ -70,7 +70,7 @@ python .codebuddy/skills/se-course-maintainer/scripts/audit.py --json --output "
 实际：45 接口 / 12 表 / 12 页面 / 65 账号 / 62 学生。
 当前章节不一致：README 顶部、HANDOFF 第 31 行。
 缺失：可行性报告 v2、测试报告 v2；RePPIT 四件仍是评议主题。
-建议顺序：需求规格 v2.4 → 可行性 v2.3 → RePPIT 四件 → 测试报告。
+建议顺序：需求规格 v2.15 → 可行性 v2.4 → RePPIT 四件 → 测试报告。
 是否按这个清单改？
 ```
 
@@ -151,12 +151,12 @@ python .codebuddy/skills/se-course-maintainer/scripts/handoff_snapshot.py
 | --- | --- |
 | 角色 | 0 学生 / 2 辅导员 / 3 管理员 |
 | 状态 | 5 个；6 条跃迁；无状态 1 |
-| 表 | 13 张；含 `notification`，无 `review` |
-| 接口 | 53 个 |
-| 页面 | 14 个 |
+| 表 | 14 张；含 `notification`、`project_option`，无 `review` |
+| 接口 | 61 个 |
+| 页面 | 15 个 |
 | 账号 / 学生 | 65 / 62 |
 | 种子申请 | 31 条 |
-| 需求基线 | v2.14（CR-001 至 CR-015） |
+| 需求基线 | v2.15（CR-001 至 CR-016） |
 | 待实现 | 无；AR-07 绩点/排名阈值未实现 |
 | 待重写 | 无；RePPIT 四件、可行性 v2、测试报告 v2 已完成 |
 

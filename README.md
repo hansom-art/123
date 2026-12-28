@@ -42,10 +42,11 @@
 | 测试与 CI | 25 个测试类 / 211 用例；5 个 Controller 切片、并发与边界测试；CI 增加指令覆盖率 ≥50% 门禁 | **已完成**（57 接口 / 13 表 / 15 页面） |
 | 可访问性与暗色主题 | 浅色/暗色/跟随系统三态切换并持久化；首屏无闪白；键盘焦点环、对比度与图标按钮语义标签 | **已完成**（57 接口 / 13 表 / 15 页面） |
 | 安全与体验修复 | CR-2026-015：验证码 path 图形化 + IP/账号双维度限流 + 管理员解锁；通知 afterCommit 批量写入与分页；表格/统计/打印/文案修复；审计门禁修复 | **已完成，待验收**（57 接口 / 13 表 / 15 页面） |
+| 项目选项与金额档位 | CR-2026-016：项目类别/金额档位（名称+金额，支持分档）改为管理员可维护下拉选项，项目弹窗内增删改；「项目类型」改名「流程类型」 | **已完成，待验收**（61 接口 / 14 表 / 15 页面） |
 
-> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.14，账号密码/批量操作/站内消息/导出打印/表单配置/流程参数/登录保护/安全加固）；变更过程见 `docs/需求变更说明-CR-2026-001-015.docx`；可行性报告 v2.3 见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
+> **需求基线：** `docs/需求规格说明书-v2.docx`（v2.15，含账号密码/批量操作/站内消息/导出打印/表单配置/流程参数/登录保护/安全加固/项目选项与金额档位）；变更过程见 `docs/需求变更说明-CR-2026-001-016.docx`；可行性报告 v2.4 见 `docs/可行性研究报告-v2.docx`。课程交付物以此为准，README 只作运行与验收手册。
 >
-> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印 + 安全加固与体验修复，共 57 个接口 / 13 张表 / 15 个页面 / 65 个账号（62 学生）**。
+> 本 README 已同步到当前现状：**阶段 1–8 + 套餐 B + 学生名单导入 + 删除评议模块 + 组织架构删除 + 机器预审 + 名额手工下达 + 学生管理 + 账号密码管理 + 批量操作 + 站内消息 + 导出与打印 + 安全加固与体验修复 + 项目选项与金额档位，共 61 个接口 / 14 张表 / 15 个页面 / 65 个账号（62 学生）**。
 > 2026-12-02 删除评议（用户决策）：删除 `review` 表、评议小组/打分/完成评议 7 个接口、2 个页面、`role=1`、`is_panel/is_leader`、`application.review_score`；状态 1「评议中」取消；新增 `project.project_type`（0 奖学金 / 1 建档）与 `application.final_level`（老师录入 A/B/C）；建档流程改为 `0→2→4/5→3→4`，公示结束按 `final_level` 写认定。
 > 2026-12-07 组织架构删除：新增 `DELETE /api/org/classes/{id}`（班内 0 学生）与 `DELETE /api/org/departments/{id}`（系下 0 班级 / 0 名额 / 0 辅导员），物理删除并释放唯一键；接口 39 → 41。
 > 2026-12-07 机器预审（CR-2026-002）：奖学金提交时自动跑规则预审，结果仅提示；新增 `POST /api/applications/{id}/auto-review`；`application` 加 3 字段；接口 41 → 42。
@@ -61,6 +62,7 @@
 > 2026-12-21 测试与 CI 加固：新增 5 个 Controller `@WebMvcTest` 切片测试、JWT 拦截边界、名额并发/批量审核/公示结尾边界测试；共 25 个测试类 / 211 用例，指令覆盖率 70.6%、分支 54.8%；CI 增加指令覆盖率 ≥ 50% 门禁（分支仅报告）。
 > 2026-12-21 前端可访问性与暗色主题：设计 token 支持 `html.dark` 暗色主题（浅色/深色/跟随系统三态，存 localStorage `theme`，首屏内联脚本避免闪白）；全局 `:focus-visible` 焦点环、提示文字对比度 ≥4.5:1、图标按钮补齐 `aria-label`；不引入新依赖、不改后端。
 > 2026-12-23 安全加固与体验修复（CR-2026-015）：验证码字符改为点阵 SVG path（无明文 text）；登录限流 IP ≤12/分钟、账号 ≤4/分钟、验证码 IP ≤20/分钟，超限 429；新增管理员解锁接口 `PUT /api/users/{id}/unlock`（接口 56→57，用户 9→10）；通知改为事务提交后批量写入并支持分页（分页接口 3→4）；修复申请表格/我的申请详情/统计留白/打印标题/文案；手机调试改为 `start-dev.ps1 -Lan` 显式进程内开关；audit.py 基线修正且 `--strict` 对任何不一致退出 1。
+> 2026-12-28 项目选项与金额档位（CR-2026-016）：新增 `project_option` 表（1 项目类别 / 2 金额档位「名称 + 金额」）与 4 个管理员接口 `GET/POST /api/project-options`、`PUT/DELETE /api/project-options/{id}`；`project` 新增 `amount_label` 保存所选档位名称快照；ProjectView 类别与金额改为下拉、弹窗内可增删改选项、「项目类型」改名「流程类型」；接口 57→61、控制器 13→14、表 13→14；测试 27 类 / 225 用例，覆盖率 71.3% / 55.5%。
 > 2026-11-23 追加：① 补 `PUT /api/applications/{id}/review-done`（单份完成评议 1→2）；② 测试账号统一为**学号登录**、班级名统一为 `计算机24-x`。
 > 2026-11-25 阶段 5-A：`user.is_leader`、`project.need_review`、`project.require_poverty` 三列；新增「评议小组」接口与页面、辅导员「开始审核」0→2、完成评议限组长。
 > 2026-11-25 阶段 5-B：第 10 张表 `poverty_cert`（认定结果）；建档复用 `application`（建档项目 `need_review=1`）；材料上传 `POST /api/files` 与鉴权下载；励志奖学金提交时校验「建档通过」并自动回填等级；建档审核不占名额，公示结束写认定结果。
@@ -115,17 +117,17 @@
 │       │   │   └── PasswordConfig.java        # BCryptPasswordEncoder Bean
 │       │   ├── interceptor/JwtInterceptor.java# Bearer token 校验
 │       │   ├── util/JwtUtil.java              # JWT 生成 / 解析（HS256）
-│       │   ├── entity/                        # 13 张表实体（含 Department / ClassInfo / ProjectField / PovertyCert / Notification）
-│       │   ├── mapper/                        # 13 个 BaseMapper
+│       │   ├── entity/                        # 14 张表实体（含 Department / ClassInfo / ProjectOption / ProjectField / PovertyCert / Notification）
+│       │   ├── mapper/                        # 14 个 BaseMapper
 │       │   ├── dto/                           # 入参与出参（共 45 个，含导出 Excel 行模型、StatsVO / OperationLogVO / StudentImportRow / ImportResultVO / NotificationVO / NoticeExportRow / CaptchaVO）
 │       │   ├── service/                       # 17 个 Service：Auth / Project / Quota / Application / Notice / Objection / Export / OperationLog / File / Org / Poverty / ProjectField / Stats / User / Notification / Captcha / LoginRateLimit
 │       │   │   └── impl/                      # 17 个实现类
 │       │   ├── util/                          # JwtUtil / MaskUtil（学号 `******2102`）/ WorkdayUtil（5 工作日）
 │       │   ├── scheduler/NoticeScheduler.java # 公示到期自动结束（每天 01:00）
-│       │   └── controller/                    # 13 个 Controller，共 57 个接口
+│       │   └── controller/                    # 14 个 Controller，共 61 个接口
 │       └── resources/
 │           ├── application.yml                # 端口、数据源、JWT、日志、springdoc
-│           ├── db/init.sql                    # 建库 + 13 张表 + 65 个账号（62 学生）+ 演示数据
+│           ├── db/init.sql                    # 建库 + 14 张表 + 65 个账号（62 学生）+ 演示数据
 │           └── db/migration/                  # 增量 SQL（CR-2026-010-notification.sql）
 ├── frontend/                                  # Vue 3 前端
 │   ├── index.html
@@ -200,7 +202,7 @@ $env:DB_PASSWORD="<你的数据库密码>"
   -e "source C:/Users/ASUS-pc/WorkBuddy/project-1/backend/src/main/resources/db/init.sql"
 ```
 
-脚本会 **DROP 重建** 全部 **13 张表**，然后插入 **65 个账号**（11 个测试 + 44 个真实名单 + 10 个演示学生，全部为 **62 个学生**）、2 个系和 4 个班、**4 个演示项目**（励志奖学金 / 建档 / 国家奖学金 / 国家助学金，含表单配置）、**8 条名额 / 31 条申请 / 6 个公示批次 / 2 条异议 / 41 条操作日志 / 10 条认定**、7 条节假日，末尾 `SELECT` 自检。
+脚本会 **DROP 重建** 全部 **14 张表**，然后插入 **65 个账号**（11 个测试 + 44 个真实名单 + 10 个演示学生，全部为 **62 个学生**）、2 个系和 4 个班、**11 条项目选项（5 类别 + 6 金额档位）**、**4 个演示项目**（励志奖学金 / 建档 / 国家奖学金 / 国家助学金，含金额档位与表单配置）、**8 条名额 / 31 条申请 / 6 个公示批次 / 2 条异议 / 41 条操作日志 / 10 条认定**、7 条节假日，末尾 `SELECT` 自检。
 
 > 看到自检输出 `user_rows 65` 才算执行完整。如果只有建表、数据全空（表现为登录一律「用户名或密码错误」），说明脚本中途停了，直接重跑上面这条命令即可。
 
@@ -289,7 +291,7 @@ npm run dev
 
 ---
 
-## 六、数据库设计（13 张表）
+## 六、数据库设计（14 张表）
 
 所有表均含 `created_at`（默认当前时间）与 `deleted`（0 未删除 / 1 已删除，MyBatis-Plus 逻辑删除）。
 
@@ -335,13 +337,26 @@ npm run dev
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| id / name / category | — | 主键、项目名称、类别 |
-| amount | DECIMAL(10,2) | 金额（元/人） |
+| id / name / category | — | 主键、项目名称、项目类别（保存所选类别快照） |
+| amount | DECIMAL(10,2) | 金额（元/人，保存所选档位金额） |
+| amount_label | VARCHAR(50) | 金额档位名称快照（如 国家助学金二等）；NULL 表示未分档（CR-2026-016） |
 | total_quota | INT | 全院总名额 |
 | apply_start / apply_end | DATETIME | 申请起止（新建校验 start < end） |
 | status | TINYINT | 0 未开始 / 1 申请中 / 2 评议中 / 3 公示中 / 4 已结束 |
 | project_type | TINYINT | 0 = 奖学金项目；1 = 建档项目（老师审核并录入 A/B/C） |
 | require_poverty | TINYINT | 1 = 要求已通过建档（国家励志奖学金）；与 project_type=1 互斥 |
+
+### 6.2.1 `project_option` 项目选项（CR-2026-016 新增）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| option_type | TINYINT | 1 项目类别 / 2 金额档位 |
+| label | VARCHAR(50) | 类别名称 / 档位名称（同类型未删除选项内唯一） |
+| amount | DECIMAL(10,2) | 金额档位对应金额（元/人）；项目类别为空 |
+| sort_no | INT | 排序号，新增为同类型最大值 + 10 |
+| deleted | TINYINT | 逻辑删除 0/1；删除/修改选项不影响已有项目快照 |
+
+> 演示种子 11 条：5 个项目类别（国家奖学金、国家励志奖学金、国家助学金、校级奖学金、家庭经济困难认定）+ 6 个金额档位（8000 / 5000 / 4500 / 3300 / 2500 / 0）。
 
 ### 6.3 `quota` 系名额（阶段 7 起按系）
 
@@ -437,7 +452,7 @@ npm run dev
 | --- | --- | --- | --- |
 | `/login` | `LoginView` | 公开 | 登录，成功后按角色进首页 |
 | `/home` | `HomeView` | 全部 | 欢迎信息、角色与班级提示、功能快捷入口（退出在顶栏） |
-| `/projects` | `ProjectView` | 3 管理员 | 项目列表、新建、编辑、开始申请（0→1）、结束申请（1→4） |
+| `/projects` | `ProjectView` | 3 管理员 | 项目列表、新建、编辑、开始申请（0→1）、结束申请（1→4）；项目类别/金额档位下拉（名称+金额，支持分档）与弹窗内选项管理；「流程类型」区分奖学金评审/建档认定 |
 | `/quotas` | `QuotaView` | 3 管理员 | 按系手工填写名额（合计必须等于总名额）→ 保存；查看已下达结果 |
 | `/applications` | `ApplicationView` | 0 学生（含评议成员） | 我的申请、提交、修改（含驳回后重提）、撤回 |
 | `/application-query` | `ApplicationAdminView` | 2 / 3 | 分页查询、筛选、详情；辅导员可「开始审核 / 通过 / 驳回」（建档通过必须选 A/B/C）；管理员可「导出 Excel」 |
@@ -455,7 +470,7 @@ npm run dev
 
 ---
 
-## 八、接口清单（53 个）
+## 八、接口清单（61 个）
 
 除 `POST /api/auth/login` 与 `GET /api/auth/captcha` 外，其余接口均需请求头 `Authorization: Bearer <token>`。首次登录或密码被重置后 `mustChangePassword=true`，仅放行 `/api/auth/me` 与 `/api/auth/password`。连续密码错误 5 次锁定 15 分钟；失败达到 3 次后下一次登录必须携带图形验证码（`captchaId`、`captchaCode`）。
 
@@ -492,7 +507,16 @@ npm run dev
 | GET | `/api/projects?category=&status=` | 登录用户 | 项目列表，倒序；出参含 `statusText`、`applyOpen` |
 | POST | `/api/projects` | 3 管理员 | 新建，状态固定为 0 未开始 |
 | PUT | `/api/projects/{id}` | 3 管理员 | 状态 0 可改全部字段并设为 0/1；状态 1 字段冻结，只能设 4 结束 |
-| POST | `/api/projects/{id}/copy` | 3 管理员 | 复制项目：沿用类别/金额/名额/流程开关与各班人数名额，已用清零，新项目状态 0；只需传新名称与申请起止 |
+| POST | `/api/projects/{id}/copy` | 3 管理员 | 复制项目：沿用类别/金额档位/金额/名额/流程开关与各班人数名额，已用清零，新项目状态 0；只需传新名称与申请起止 |
+
+### 8.2.1 项目选项（4，CR-2026-016 新增）
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/project-options?optionType=1\|2` | 3 管理员 | 选项列表，按 `sort_no`、`id` 升序；`optionType` 省略查全部，非法值 400 |
+| POST | `/api/project-options` | 3 管理员 | 新增选项：`{optionType, label, amount?}`；类型 1/2；金额档位必须填 ≥0 金额，类别忽略 amount；同类型重名 400 |
+| PUT | `/api/project-options/{id}` | 3 管理员 | 修改选项：`{label, amount?}`；类型沿用原值；重名/缺金额/不存在 400 |
+| DELETE | `/api/project-options/{id}` | 3 管理员 | 删除选项（逻辑删除）；不存在 400；不影响已有项目的类别与档位快照 |
 
 ```json
 // 新建 / 修改请求体
@@ -1046,7 +1070,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | 机器规则预审 | **已完成，待验收** | 奖学金提交自动预审 + 手动重跑；结果仅提示；3 字段；接口 41 → 42 |
 | 名额手工下达 | **已完成，待验收** | 删除系统计算与试算；按系手填，合计必须等于总名额；接口 42 → 41 |
 | 学生管理 | **已完成，待验收** | 组织架构页内嵌：学生分页（关键词/班级/状态）、转班（只改 class_name）、停用/启用（停用后 403）、仅无历史数据可删除；接口 41 → 45 |
-| 代码测试 | **已完成（指令覆盖率 70.6%）** | JUnit 5 + Mockito + JaCoCo；25 个测试类 / 211 用例；分支 54.8%，报告见 `docs/测试覆盖率报告.md` |
+| 代码测试 | **已完成（指令覆盖率 71.3%）** | JUnit 5 + Mockito + JaCoCo；27 个测试类 / 225 用例；分支 55.5%，报告见 `docs/测试覆盖率报告.md` |
 | 用户改密 | 不做 | 学生列表已在组织架构页（CR-2026-005），但没有改密/重置入口；账号密码固定 123456，答辩需说明 |
 | 统计口径限制 | 按已登记班级 | 未在 `class_info` 登记的班级不计入；认定分布取最新学年；看板不提供导出与下钻 |
 | 自定义字段检索 | 不支持 | 值存 JSON，只能展示不能按自定义字段筛选/统计；需要时拆值表 |
@@ -1060,9 +1084,10 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 
 | 文件 | 说明 |
 | --- | --- |
-| `docs/可行性研究报告-v2.docx` | v2.3，9 章 9 表 |
-| `docs/需求规格说明书-v2.docx` | v2.14，当前需求基线 |
-| `docs/测试报告-v2.docx` | v2.8，含 211 个单元测试与覆盖率 |
+| `docs/可行性研究报告-v2.docx` | v2.4，9 章 9 表 |
+| `docs/需求规格说明书-v2.docx` | v2.15，当前需求基线 |
+| `docs/需求变更说明-CR-2026-001-016.docx` | v1.12，CR-001 至 CR-016 |
+| `docs/测试报告-v2.docx` | v2.9，含 225 个单元测试与覆盖率 |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |

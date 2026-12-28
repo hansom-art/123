@@ -17,9 +17,9 @@ from datetime import datetime
 from pathlib import Path
 
 BASELINE = {
-    "interfaces": 57,
-    "controllers": 13,
-    "tables": 13,
+    "interfaces": 61,
+    "controllers": 14,
+    "tables": 14,
     "pages": 15,
     "accounts": 65,
     "students": 62,
@@ -203,7 +203,7 @@ def scan_docs(root: Path, actual):
 def deliverable_status(root: Path):
     required = [
         ("docs/需求规格说明书-v2.docx", "需求规格 v2"),
-        ("docs/需求变更说明-CR-2026-001-015.docx", "变更说明 CR-001-015"),
+        ("docs/需求变更说明-CR-2026-001-016.docx", "变更说明 CR-001-016"),
         ("docs/可行性研究报告-v2.docx", "可行性研究报告 v2"),
         ("docs/测试报告-v2.md", "测试报告 v2"),
         ("research.md", "RePPIT Research"),
@@ -293,7 +293,7 @@ def build_report(root: Path, actual, controllers, tables, seed, claims, stale, d
     missing = [d["label"] for d in deliverables if not d["exists"]]
     if missing:
         actions.append("补齐缺失交付物：" + "、".join(missing) + "。")
-    actions.append("按顺序更新：需求规格 v2.14 → 可行性报告 v2.3 → RePPIT 四件 → 测试计划/用例/报告。")
+    actions.append("按顺序更新：需求规格 v2.15 → 可行性报告 v2.4 → RePPIT 四件 → 测试计划/用例/报告。")
     actions.append("每次改完重新跑 audit.py，确认数字归零后再生成 docx。")
     for idx, action in enumerate(actions, 1):
         lines.append(f"{idx}. {action}")

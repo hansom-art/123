@@ -29,6 +29,10 @@ public class ProjectSaveRequest {
     @DecimalMin(value = "0", message = "金额不能为负数")
     private BigDecimal amount;
 
+    /** 金额档位名称（可选，最多 50 字）；空表示未分档（CR-2026-016） */
+    @Size(max = 50, message = "金额档位名称不能超过 50 个字符")
+    private String amountLabel;
+
     @NotNull(message = "总名额不能为空")
     @Min(value = 1, message = "总名额至少为 1")
     private Integer totalQuota;
@@ -82,6 +86,14 @@ public class ProjectSaveRequest {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public String getAmountLabel() {
+        return amountLabel;
+    }
+
+    public void setAmountLabel(String amountLabel) {
+        this.amountLabel = amountLabel;
     }
 
     public Integer getTotalQuota() {

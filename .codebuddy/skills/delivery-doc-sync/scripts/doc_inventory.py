@@ -23,7 +23,7 @@ from pathlib import Path
 # (md, 目标文件, 名称, 目标类型)
 PAIRS = [
     ("docs/需求规格说明书-v2.md", "docs/需求规格说明书-v2.docx", "需求规格", "docx"),
-    ("docs/需求变更说明-CR-2026-001-015.md", "docs/需求变更说明-CR-2026-001-015.docx", "变更说明", "docx"),
+    ("docs/需求变更说明-CR-2026-001-016.md", "docs/需求变更说明-CR-2026-001-016.docx", "变更说明", "docx"),
     ("docs/可行性研究报告-v2.md", "docs/可行性研究报告-v2.docx", "可行性报告", "docx"),
     ("docs/测试报告-v2.md", "docs/测试报告-v2.docx", "测试报告", "docx"),
     ("docs/项目全景图.md", "docs/项目全景图.svg", "项目全景图", "svg"),
@@ -31,7 +31,7 @@ PAIRS = [
 
 REQUIRED = [
     ("docs/需求规格说明书-v2.docx", "需求规格 docx"),
-    ("docs/需求变更说明-CR-2026-001-015.docx", "变更说明 docx"),
+    ("docs/需求变更说明-CR-2026-001-016.docx", "变更说明 docx"),
     ("docs/可行性研究报告-v2.docx", "可行性 docx"),
     ("docs/测试报告-v2.docx", "测试报告 docx"),
     ("docs/测试覆盖率报告.md", "覆盖率报告"),

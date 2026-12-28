@@ -14,6 +14,8 @@ public class ProjectVO {
     private String name;
     private String category;
     private BigDecimal amount;
+    /** 金额档位名称，NULL 表示未分档（CR-2026-016） */
+    private String amountLabel;
     private Integer totalQuota;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
@@ -76,6 +78,14 @@ public class ProjectVO {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
+    }
+
+    public String getAmountLabel() {
+        return amountLabel;
+    }
+
+    public void setAmountLabel(String amountLabel) {
+        this.amountLabel = amountLabel;
     }
 
     public Integer getTotalQuota() {

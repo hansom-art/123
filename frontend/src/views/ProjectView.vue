@@ -13,13 +13,18 @@
     <SkeletonTable v-if="loading && projects.length === 0" :rows="5" :columns="8" />
     <el-table v-else-if="projects.length" :data="projects" v-loading="loading">
       <el-table-column prop="name" label="项目名称" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="category" label="类别" width="140" show-overflow-tooltip />
-      <el-table-column prop="amount" label="金额(元)" width="100" />
-      <el-table-column prop="totalQuota" label="总名额" width="80" />
-      <el-table-column label="类型" width="160">
+      <el-table-column prop="category" label="项目类别" width="140" show-overflow-tooltip />
+      <el-table-column label="金额档位" min-width="170" show-overflow-tooltip>
         <template #default="{ row }">
-          <el-tag v-if="row.projectType === 1" type="warning" effect="plain">建档</el-tag>
-          <el-tag v-else type="info" effect="plain">奖学金</el-tag>
+          <span v-if="row.amountLabel">{{ row.amountLabel }}（{{ formatAmount(row.amount) }} 元）</span>
+          <span v-else>{{ formatAmount(row.amount) }} 元</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="totalQuota" label="总名额" width="80" />
+      <el-table-column label="流程类型" width="170">
+        <template #default="{ row }">
+          <el-tag v-if="row.projectType === 1" type="warning" effect="plain">建档认定</el-tag>
+          <el-tag v-else type="info" effect="plain">奖学金评审</el-tag>
           <el-tag v-if="row.requirePoverty === 1" type="danger" effect="plain" class="ml">需已建档</el-tag>
         </template>
       </el-table-column>
@@ -79,7 +84,7 @@
       </el-form-item>
     </el-form>
     <div class="copy-hint">
-      类别、金额、总名额、项目类型与建档要求、各班人数与名额会一并复制；新项目状态为「未开始」，已用名额清零。
+      类别、金额档位、总名额、流程类型与建档要求、各班人数与名额会一并复制；新项目状态为「未开始」，已用名额清零。
     </div>
     <template #footer>
       <el-button @click="copyVisible = false">取消</el-button>
@@ -93,10 +98,37 @@
         <el-input v-model="form.name" maxlength="100" show-word-limit placeholder="如 2026 年国家励志奖学金" />
       </el-form-item>
       <el-form-item label="项目类别" prop="category">
-        <el-input v-model="form.category" maxlength="50" placeholder="如 国家励志奖学金" />
+        <div class="select-line">
+          <el-select v-model="form.category" filterable placeholder="请选择项目类别" class="flex-1">
+            <el-option
+              v-for="item in categorySelectOptions"
+              :key="item.label"
+              :label="item.label"
+              :value="item.label"
+            />
+          </el-select>
+          <el-button @click="openOptionDialog(1)">管理选项</el-button>
+        </div>
       </el-form-item>
-      <el-form-item label="金额(元)" prop="amount">
-        <el-input-number v-model="form.amount" :min="0" :precision="2" :step="100" />
+      <el-form-item label="金额档位" prop="amountLabel">
+        <div class="select-line">
+          <el-select
+            v-model="form.amountLabel"
+            filterable
+            placeholder="请选择金额档位"
+            class="flex-1"
+            @change="handleAmountLabelChange"
+          >
+            <el-option
+              v-for="item in amountSelectOptions"
+              :key="item.label"
+              :label="`${item.label}（${formatAmount(item.amount)} 元）`"
+              :value="item.label"
+            />
+          </el-select>
+          <el-button @click="openOptionDialog(2)">管理选项</el-button>
+        </div>
+        <div class="hint-inline amount-hint">金额：{{ formatAmount(form.amount) }} 元/人（由所选档位带出）</div>
       </el-form-item>
       <el-form-item label="全院总名额" prop="totalQuota">
         <el-input-number v-model="form.totalQuota" :min="1" :step="1" />
@@ -119,10 +151,10 @@
           class="full"
         />
       </el-form-item>
-      <el-form-item label="项目类型">
+      <el-form-item label="流程类型">
         <el-radio-group v-model="form.projectType">
-          <el-radio :value="0">奖学金（辅导员审核）</el-radio>
-          <el-radio :value="1">建档（老师审核并录入认定等级）</el-radio>
+          <el-radio :value="0">奖学金评审（辅导员审核、占用名额）</el-radio>
+          <el-radio :value="1">建档认定（老师审核并录入认定等级、不占名额）</el-radio>
         </el-radio-group>
       </el-form-item>
       <el-form-item label="建档要求">
@@ -253,11 +285,91 @@
       <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="optionDialogVisible" title="管理项目选项" width="580px">
+    <el-tabs v-model="optionTab">
+      <el-tab-pane label="项目类别" name="category">
+        <div class="option-manage-list">
+          <div v-for="item in optionManage.category" :key="item.id" class="option-manage-row">
+            <el-input v-model="item.label" maxlength="50" placeholder="类别名称" class="flex-1" />
+            <el-button link type="primary" :loading="optionSavingId === item.id" @click="saveOptionItem(item)">
+              保存
+            </el-button>
+            <el-button link type="danger" @click="removeOptionItem(item)">删除</el-button>
+          </div>
+          <div v-if="!optionManage.category.length" class="option-empty">暂无项目类别选项</div>
+          <div class="option-manage-row option-add-row">
+            <el-input
+              v-model="newCategoryLabel"
+              maxlength="50"
+              placeholder="新增类别名称，如 校级二等奖学金"
+              class="flex-1"
+              @keyup.enter="addOptionItem(1)"
+            />
+            <el-button type="primary" :loading="optionAdding" @click="addOptionItem(1)">添加</el-button>
+          </div>
+        </div>
+      </el-tab-pane>
+      <el-tab-pane label="金额档位" name="amount">
+        <div class="option-manage-list">
+          <div v-for="item in optionManage.amount" :key="item.id" class="option-manage-row">
+            <el-input v-model="item.label" maxlength="50" placeholder="档位名称，如 国家助学金一等" class="flex-1" />
+            <el-input-number
+              v-model="item.amount"
+              :min="0"
+              :precision="2"
+              :step="100"
+              controls-position="right"
+              class="option-amount"
+            />
+            <el-button link type="primary" :loading="optionSavingId === item.id" @click="saveOptionItem(item)">
+              保存
+            </el-button>
+            <el-button link type="danger" @click="removeOptionItem(item)">删除</el-button>
+          </div>
+          <div v-if="!optionManage.amount.length" class="option-empty">暂无金额档位选项</div>
+          <div class="option-manage-row option-add-row">
+            <el-input
+              v-model="newAmountLabel"
+              maxlength="50"
+              placeholder="新增档位名称"
+              class="flex-1"
+              @keyup.enter="addOptionItem(2)"
+            />
+            <el-input-number
+              v-model="newAmountValue"
+              :min="0"
+              :precision="2"
+              :step="100"
+              controls-position="right"
+              class="option-amount"
+            />
+            <el-button type="primary" :loading="optionAdding" @click="addOptionItem(2)">添加</el-button>
+          </div>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
+    <div class="hint option-dialog-hint">
+      选项只作为项目表单的下拉候选项；修改或删除选项不会改动已保存项目的类别与金额档位快照。
+    </div>
+    <template #footer>
+      <el-button type="primary" @click="optionDialogVisible = false">完成</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
-import { copyProject, createProject, listProjects, updateProject } from '@/api/project'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import {
+  copyProject,
+  createProject,
+  createProjectOption,
+  deleteProjectOption,
+  listProjectOptions,
+  listProjects,
+  updateProject,
+  updateProjectOption
+} from '@/api/project'
 import { PROJECT_STATUS_OPTIONS, projectStatusType } from '@/utils/dict'
 import { formatDate } from '@/utils/format'
 import PageHeader from '@/components/PageHeader.vue'
@@ -284,6 +396,7 @@ const form = reactive({
   name: '',
   category: '',
   amount: 0,
+  amountLabel: '',
   totalQuota: 1,
   applyStart: '',
   applyEnd: '',
@@ -294,6 +407,139 @@ const form = reactive({
   needPublicity: 1,
   fields: []
 })
+
+const categoryOptions = ref([])
+const amountOptions = ref([])
+
+const categorySelectOptions = computed(() => {
+  const list = categoryOptions.value.map((item) => ({ label: item.label }))
+  if (form.category && !list.some((item) => item.label === form.category)) {
+    list.push({ label: form.category })
+  }
+  return list
+})
+
+const amountSelectOptions = computed(() => {
+  const list = amountOptions.value.map((item) => ({ label: item.label, amount: Number(item.amount) }))
+  if (form.amountLabel && !list.some((item) => item.label === form.amountLabel)) {
+    list.push({ label: form.amountLabel, amount: Number(form.amount) })
+  }
+  return list
+})
+
+const optionDialogVisible = ref(false)
+const optionTab = ref('category')
+const optionManage = reactive({ category: [], amount: [] })
+const optionAdding = ref(false)
+const optionSavingId = ref(null)
+const newCategoryLabel = ref('')
+const newAmountLabel = ref('')
+const newAmountValue = ref(0)
+
+function formatAmount(value) {
+  const num = Number(value || 0)
+  return num % 1 === 0 ? String(num) : num.toFixed(2)
+}
+
+async function fetchOptions() {
+  try {
+    const [categoryList, amountList] = await Promise.all([listProjectOptions(1), listProjectOptions(2)])
+    categoryOptions.value = Array.isArray(categoryList) ? categoryList : []
+    amountOptions.value = Array.isArray(amountList) ? amountList : []
+    optionManage.category = categoryOptions.value.map((item) => ({ id: item.id, label: item.label }))
+    optionManage.amount = amountOptions.value.map((item) => ({
+      id: item.id,
+      label: item.label,
+      amount: Number(item.amount)
+    }))
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+function openOptionDialog(type) {
+  optionTab.value = type === 2 ? 'amount' : 'category'
+  optionDialogVisible.value = true
+  fetchOptions()
+}
+
+async function addOptionItem(type) {
+  const label = (type === 1 ? newCategoryLabel.value : newAmountLabel.value).trim()
+  if (!label) {
+    ElMessage.warning('请填写选项名称')
+    return
+  }
+  const payload = { optionType: type, label }
+  if (type === 2) {
+    payload.amount = newAmountValue.value
+  }
+  optionAdding.value = true
+  try {
+    await createProjectOption(payload)
+    ElMessage.success('已添加')
+    if (type === 1) {
+      newCategoryLabel.value = ''
+    } else {
+      newAmountLabel.value = ''
+      newAmountValue.value = 0
+    }
+    await fetchOptions()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    optionAdding.value = false
+  }
+}
+
+async function saveOptionItem(item) {
+  const type = optionTab.value === 'amount' ? 2 : 1
+  const label = (item.label || '').trim()
+  if (!label) {
+    ElMessage.warning('请填写选项名称')
+    return
+  }
+  optionSavingId.value = item.id
+  try {
+    const payload = { label }
+    if (type === 2) {
+      payload.amount = item.amount
+    }
+    await updateProjectOption(item.id, payload)
+    ElMessage.success('已保存')
+    await fetchOptions()
+  } catch (e) {
+    ElMessage.error(e.message)
+  } finally {
+    optionSavingId.value = null
+  }
+}
+
+async function removeOptionItem(item) {
+  const name = (item.label || '').trim()
+  try {
+    await ElMessageBox.confirm(
+      `确定删除选项「${name}」吗？已使用该选项的项目保存的是快照，不受影响。`,
+      '删除选项',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await deleteProjectOption(item.id)
+    ElMessage.success('已删除')
+    await fetchOptions()
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+}
+
+function handleAmountLabelChange(label) {
+  const found = amountOptions.value.find((item) => item.label === label)
+  if (found) {
+    form.amount = Number(found.amount)
+  }
+}
 
 const BUILTIN_FIELDS = [
   { code: 'reason', label: '申请理由', type: 'text', mode: 2, builtin: 1, options: [] },
@@ -376,14 +622,17 @@ function syncFieldModes() {
 
 const rules = {
   name: [{ required: true, message: '请输入项目名称', trigger: 'blur' }],
-  category: [{ required: true, message: '请输入项目类别', trigger: 'blur' }],
-  amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择项目类别', trigger: 'change' }],
+  amountLabel: [{ required: true, message: '请选择金额档位', trigger: 'change' }],
   totalQuota: [{ required: true, message: '请输入总名额', trigger: 'blur' }],
   applyStart: [{ required: true, message: '请选择申请开始时间', trigger: 'change' }],
   applyEnd: [{ required: true, message: '请选择申请截止时间', trigger: 'change' }]
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  fetchOptions()
+})
 
 async function load() {
   loading.value = true
@@ -401,6 +650,7 @@ function resetForm() {
   form.name = ''
   form.category = ''
   form.amount = 0
+  form.amountLabel = ''
   form.totalQuota = 1
   form.applyStart = ''
   form.applyEnd = ''
@@ -425,6 +675,7 @@ function openEdit(row) {
   form.name = row.name
   form.category = row.category
   form.amount = Number(row.amount)
+  form.amountLabel = row.amountLabel || ''
   form.totalQuota = row.totalQuota
   form.applyStart = row.applyStart
   form.applyEnd = row.applyEnd
@@ -488,6 +739,7 @@ async function handleSave() {
     name: form.name.trim(),
     category: form.category.trim(),
     amount: form.amount,
+    amountLabel: form.amountLabel || null,
     totalQuota: form.totalQuota,
     applyStart: form.applyStart,
     applyEnd: form.applyEnd,
@@ -577,6 +829,7 @@ async function changeStatus(row, status) {
     name: row.name,
     category: row.category,
     amount: Number(row.amount),
+    amountLabel: row.amountLabel || null,
     totalQuota: row.totalQuota,
     applyStart: row.applyStart,
     applyEnd: row.applyEnd,
@@ -737,5 +990,61 @@ async function changeStatus(row, status) {
 
 .full {
   width: 100%;
+}
+
+.select-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.amount-hint {
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.option-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.option-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.option-amount {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.option-add-row {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--app-border);
+}
+
+.option-empty {
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--app-text-3);
+}
+
+.option-dialog-hint {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--app-text-3);
 }
 </style>

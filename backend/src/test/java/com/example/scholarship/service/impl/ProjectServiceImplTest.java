@@ -248,6 +248,59 @@ class ProjectServiceImplTest {
         verify(projectFieldService).copy(1L, 2L);
     }
 
+    @Test
+    void createAndCopyKeepAmountLabelTrimmed() {
+        when(projectMapper.insert(any())).thenAnswer(inv -> {
+            Project project = inv.getArgument(0);
+            project.setId(1L);
+            return 1;
+        });
+        Project saved = project(1L, 0);
+        saved.setAmountLabel("国家助学金一等");
+        when(projectMapper.selectById(1L)).thenReturn(saved);
+        when(projectFieldService.toVO(1L)).thenReturn(List.of());
+
+        ProjectSaveRequest request = request(0);
+        request.setAmountLabel("  国家助学金一等  ");
+        ProjectVO created = service.create(request);
+        assertThat(created.getAmountLabel()).isEqualTo("国家助学金一等");
+
+        Project source = project(1L, 1);
+        source.setAmountLabel("国家助学金一等");
+        when(projectMapper.selectById(1L)).thenReturn(source);
+        when(projectMapper.selectById(2L)).thenReturn(project(2L, 0));
+        when(projectFieldService.toVO(2L)).thenReturn(List.of());
+        ProjectCopyRequest copyRequest = new ProjectCopyRequest();
+        copyRequest.setName("复制项目");
+        copyRequest.setApplyStart(LocalDateTime.now().plusDays(1));
+        copyRequest.setApplyEnd(LocalDateTime.now().plusDays(10));
+        service.copy(1L, copyRequest);
+
+        ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
+        verify(projectMapper, org.mockito.Mockito.atLeast(2)).insert(captor.capture());
+        assertThat(captor.getAllValues().get(captor.getAllValues().size() - 1).getAmountLabel())
+                .isEqualTo("国家助学金一等");
+    }
+
+    @Test
+    void blankAmountLabelIsStoredAsNull() {
+        when(projectMapper.insert(any())).thenAnswer(inv -> {
+            Project project = inv.getArgument(0);
+            project.setId(1L);
+            return 1;
+        });
+        when(projectMapper.selectById(1L)).thenReturn(project(1L, 0));
+        when(projectFieldService.toVO(1L)).thenReturn(List.of());
+
+        ProjectSaveRequest request = request(0);
+        request.setAmountLabel("   ");
+        service.create(request);
+
+        ArgumentCaptor<Project> captor = ArgumentCaptor.forClass(Project.class);
+        verify(projectMapper, org.mockito.Mockito.atLeastOnce()).insert(captor.capture());
+        assertThat(captor.getAllValues().get(captor.getAllValues().size() - 1).getAmountLabel()).isNull();
+    }
+
     private static Project project(Long id, int status) {
         Project project = new Project();
         project.setId(id);

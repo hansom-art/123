@@ -3,7 +3,7 @@
 -- 用法（在项目根目录执行；PowerShell 不支持 "<" 重定向）：
 --   & 'E:\SQL\MySQL\MySQL Server 8.0\bin\mysql.exe' -u root -p123456 --default-character-set=utf8mb4 `
 --     -e "source C:/Users/ASUS-pc/WorkBuddy/project-1/backend/src/main/resources/db/init.sql"
--- 注意：会 DROP 重建全部 13 张表；第 12 节是演示数据（账号 55 → 65），整段可删
+-- 注意：会 DROP 重建全部 14 张表；第 12 节是演示数据（账号 55 → 65），整段可删
 --      初始密码均为 123456，库内存 BCrypt 密文
 -- ============================================================
 
@@ -16,6 +16,7 @@ USE `scholarship`;
 
 -- 2. 清表（顺序不重要，本项目未建物理外键）
 DROP TABLE IF EXISTS `notification`;
+DROP TABLE IF EXISTS `project_option`;
 DROP TABLE IF EXISTS `project_field`;
 DROP TABLE IF EXISTS `class_info`;
 DROP TABLE IF EXISTS `department`;
@@ -87,8 +88,9 @@ CREATE TABLE `project`
 (
     `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `name`         VARCHAR(100)    NOT NULL COMMENT '项目名称',
-    `category`     VARCHAR(50)     NOT NULL COMMENT '项目类别，如 国家励志奖学金',
+    `category`     VARCHAR(50)     NOT NULL COMMENT '项目类别，如 国家奖学金（取自 project_option 快照）',
     `amount`       DECIMAL(10, 2)  NOT NULL DEFAULT 0.00 COMMENT '金额（元/人）',
+    `amount_label` VARCHAR(50)     NULL DEFAULT NULL COMMENT '金额档位名称，如 国家助学金二等；NULL 表示未分档（CR-2026-016）',
     `total_quota`  INT             NOT NULL DEFAULT 0 COMMENT '全院总名额',
     `apply_start`  DATETIME        NOT NULL COMMENT '申请开始时间',
     `apply_end`    DATETIME        NOT NULL COMMENT '申请截止时间',
@@ -104,6 +106,23 @@ CREATE TABLE `project`
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci COMMENT ='评审项目表';
+
+-- 4.0 项目可配置选项（CR-2026-016）：管理员在项目弹窗内维护「项目类别」「金额档位」候选项
+--     option_type：1 项目类别（label 为类别名，amount 为空）/ 2 金额档位（label 为档位名，amount 为元/人）
+CREATE TABLE `project_option`
+(
+    `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    `option_type` TINYINT         NOT NULL COMMENT '选项类型：1项目类别 2金额档位',
+    `label`       VARCHAR(50)     NOT NULL COMMENT '类别名称 / 金额档位名称（如 国家助学金二等）',
+    `amount`      DECIMAL(10, 2)  NULL DEFAULT NULL COMMENT '金额档位对应金额（元/人）；项目类别为空',
+    `sort_no`     INT             NOT NULL DEFAULT 0 COMMENT '排序号，小的在前',
+    `created_at`  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `deleted`     TINYINT         NOT NULL DEFAULT 0 COMMENT '逻辑删除：0未删除 1已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_type_sort` (`option_type`, `sort_no`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_general_ci COMMENT ='项目选项表（类别与金额档位）';
 
 -- 4.1 项目申请表单配置（阶段 8）：每个项目自己决定学生要填什么
 --     mode：0 隐藏 / 1 选填 / 2 必填；builtin=1 表示 5 个内置字段，0 表示管理员自定义
@@ -375,10 +394,24 @@ VALUES ('2224012001', '$2a$10$H6kkDBytnhijfm7nzomlkuw1ZlAvoU.ssLfocprpI.iG3GB05U
 
 -- 9. 演示用评审项目（申请期足够长，方便本阶段验证；删除它可完整演示新建流程）
 --    口径：project_type 0 奖学金（辅导员审核）/ 1 建档（老师审核并录入 A/B/C）
-INSERT INTO `project` (`name`, `category`, `amount`, `total_quota`, `apply_start`, `apply_end`, `status`,
+INSERT INTO `project` (`name`, `category`, `amount`, `amount_label`, `total_quota`, `apply_start`, `apply_end`, `status`,
                        `project_type`, `require_poverty`)
-VALUES ('2026 年国家励志奖学金', '国家励志奖学金', 5000.00, 5, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 1),
-       ('2025-2026 学年家庭经济困难认定', '家庭经济困难认定', 0.00, 0, '2025-09-01 00:00:00', '2027-06-30 23:59:59', 1, 1, 0);
+VALUES ('2026 年国家励志奖学金', '国家励志奖学金', 5000.00, '国家励志奖学金（标准）', 5, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 1),
+       ('2025-2026 学年家庭经济困难认定', '家庭经济困难认定', 0.00, '建档（不发放金额）', 0, '2025-09-01 00:00:00', '2027-06-30 23:59:59', 1, 1, 0);
+
+-- 9.0.1 项目类别与金额档位选项（CR-2026-016；管理员可在项目弹窗内增删改）
+INSERT INTO `project_option` (`option_type`, `label`, `amount`, `sort_no`)
+VALUES (1, '国家奖学金', NULL, 10),
+       (1, '国家励志奖学金', NULL, 20),
+       (1, '国家助学金', NULL, 30),
+       (1, '校级奖学金', NULL, 40),
+       (1, '家庭经济困难认定', NULL, 50),
+       (2, '国家奖学金（标准）', 8000.00, 10),
+       (2, '国家励志奖学金（标准）', 5000.00, 20),
+       (2, '国家助学金一等', 4500.00, 30),
+       (2, '国家助学金二等', 3300.00, 40),
+       (2, '国家助学金三等', 2500.00, 50),
+       (2, '建档（不发放金额）', 0.00, 60);
 
 -- 9.0 申请表单配置（每个项目自己决定要学生填什么）
 --     励志奖学金：看成绩、不传材料、等级由建档结果带出
@@ -435,10 +468,10 @@ VALUES ('2224022102', '$2a$10$H6kkDBytnhijfm7nzomlkuw1ZlAvoU.ssLfocprpI.iG3GB05U
        ('2224032104', '$2a$10$H6kkDBytnhijfm7nzomlkuw1ZlAvoU.ssLfocprpI.iG3GB05U0sm', '罗天宇', 0, '2224032104', '软件24-1', NULL);
 
 -- 12.2 追加两个奖学金项目（project_type=0；名额用于演示 R3 与使用率）
-INSERT INTO `project` (`id`, `name`, `category`, `amount`, `total_quota`, `apply_start`, `apply_end`,
+INSERT INTO `project` (`id`, `name`, `category`, `amount`, `amount_label`, `total_quota`, `apply_start`, `apply_end`,
                        `status`, `project_type`, `require_poverty`)
-VALUES (3, '2026 年国家奖学金', '国家奖学金', 8000.00, 2, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 0),
-       (4, '2026 年国家助学金', '国家助学金', 3300.00, 8, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 0);
+VALUES (3, '2026 年国家奖学金', '国家奖学金', 8000.00, '国家奖学金（标准）', 2, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 0),
+       (4, '2026 年国家助学金', '国家助学金', 3300.00, '国家助学金二等', 8, '2026-09-01 00:00:00', '2027-06-30 23:59:59', 1, 0, 0);
 
 -- 12.3 新项目的申请表单配置（内置字段；毕业/成绩类字段按奖学金口径）
 INSERT INTO `project_field` (`project_id`, `field_code`, `field_label`, `field_type`, `mode`, `builtin`, `sort_no`)
@@ -622,6 +655,7 @@ VALUES ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', 
 -- 12. 自检（数字应与看板一致）
 SELECT COUNT(*) AS user_rows, SUM(`role` = 0) AS student_rows FROM `user`;
 SELECT COUNT(*) AS project_rows FROM `project`;
+SELECT COUNT(*) AS project_option_rows FROM `project_option`;
 SELECT `project_id`, `status`, COUNT(*) AS cnt
 FROM `application`
 GROUP BY `project_id`, `status`

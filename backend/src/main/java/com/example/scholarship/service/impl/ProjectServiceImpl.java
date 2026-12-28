@@ -67,6 +67,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setName(request.getName().trim());
         project.setCategory(request.getCategory().trim());
         project.setAmount(request.getAmount());
+        project.setAmountLabel(normalizeAmountLabel(request.getAmountLabel()));
         project.setTotalQuota(request.getTotalQuota());
         project.setApplyStart(request.getApplyStart());
         project.setApplyEnd(request.getApplyEnd());
@@ -103,6 +104,7 @@ public class ProjectServiceImpl implements ProjectService {
             project.setName(request.getName().trim());
             project.setCategory(request.getCategory().trim());
             project.setAmount(request.getAmount());
+            project.setAmountLabel(normalizeAmountLabel(request.getAmountLabel()));
             project.setTotalQuota(request.getTotalQuota());
             project.setApplyStart(request.getApplyStart());
             project.setApplyEnd(request.getApplyEnd());
@@ -154,6 +156,7 @@ public class ProjectServiceImpl implements ProjectService {
         project.setName(request.getName().trim());
         project.setCategory(source.getCategory());
         project.setAmount(source.getAmount());
+        project.setAmountLabel(source.getAmountLabel());
         project.setTotalQuota(source.getTotalQuota());
         project.setApplyStart(request.getApplyStart());
         project.setApplyEnd(request.getApplyEnd());
@@ -214,6 +217,14 @@ public class ProjectServiceImpl implements ProjectService {
         return projectType;
     }
 
+    /** 金额档位名称：去空白，空串按未分档处理为 null（CR-2026-016） */
+    private String normalizeAmountLabel(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        return raw.trim();
+    }
+
     /** 校验公示参数：未传时沿用默认/原值，传了则校验范围 */
     private int[] resolvePublicity(ProjectSaveRequest request, int defaultDays, int defaultNeed) {
         int days = defaultDays;
@@ -239,6 +250,7 @@ public class ProjectServiceImpl implements ProjectService {
         vo.setName(project.getName());
         vo.setCategory(project.getCategory());
         vo.setAmount(project.getAmount());
+        vo.setAmountLabel(project.getAmountLabel());
         vo.setTotalQuota(project.getTotalQuota());
         vo.setApplyStart(project.getApplyStart());
         vo.setApplyEnd(project.getApplyEnd());

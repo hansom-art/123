@@ -22,3 +22,26 @@ export function updateProject(id, data) {
 export function copyProject(id, data) {
   return request.post(`/api/projects/${id}/copy`, data)
 }
+
+/**
+ * 项目选项列表（仅管理员，CR-2026-016）
+ * @param {number} [optionType] 1 项目类别 / 2 金额档位，省略查全部
+ */
+export function listProjectOptions(optionType) {
+  return request.get('/api/project-options', { params: { optionType } })
+}
+
+/** 新增项目选项（仅管理员）：{ optionType, label, amount? } */
+export function createProjectOption(data) {
+  return request.post('/api/project-options', data)
+}
+
+/** 修改项目选项（仅管理员）：{ label, amount? } */
+export function updateProjectOption(id, data) {
+  return request.put(`/api/project-options/${id}`, data)
+}
+
+/** 删除项目选项（仅管理员，逻辑删除） */
+export function deleteProjectOption(id) {
+  return request.delete(`/api/project-options/${id}`)
+}

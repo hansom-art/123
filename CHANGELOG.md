@@ -13,6 +13,30 @@ All notable changes to this project are documented here.
 - Real upload materials moved outside the repository; `.gitignore` rewritten in UTF-8.
 - Security scan: DB/JWT hardcoded secrets removed; remaining default student password documented.
 
+## [2.6.0] - 2026-12-28
+
+### Added
+- Configurable project options (CR-2026-016): new `project_option` table for project categories and amount tiers (label + amount), `project.amount_label` snapshot column, and 4 admin-only APIs `GET/POST /api/project-options`, `PUT/DELETE /api/project-options/{id}`.
+- In-dialog option management in the admin project form: create/edit/delete categories and amount tiers without leaving the project dialog.
+
+### Changed
+- Project category and amount tier are now dropdowns; selecting a tier fills the project amount; existing projects keep category/amount label/amount snapshots when options are edited or deleted.
+- Renamed the UI label "项目类型" to "流程类型" (scholarship review vs. poverty certification).
+- Interface count 57 → 61, controller 13 → 14, table 13 → 14; 27 test classes / 225 tests, instruction coverage 71.3%, branch coverage 55.5%.
+- Documentation baseline updated to requirement spec v2.15, feasibility v2.4, test report v2.9, CR-2026-001-016.
+
+## [2.6.0] - 2026-12-28
+
+### Added
+- Configurable project options (CR-2026-016): new `project_option` table for project categories and amount tiers (label + amount), `project.amount_label` snapshot column, and 4 admin-only APIs `GET/POST /api/project-options`, `PUT/DELETE /api/project-options/{id}`.
+- In-dialog option management in the admin project form: create/edit/delete categories and amount tiers without leaving the project dialog.
+
+### Changed
+- Project category and amount tier are now dropdowns; selecting a tier fills the project amount; existing projects keep category/amount label/amount snapshots when options are edited or deleted.
+- Renamed the UI label "项目类型" to "流程类型" (scholarship review vs. poverty certification).
+- Interface count 57 → 61, controller 13 → 14, table 13 → 14; 27 test classes / 225 tests, instruction coverage 71.3%, branch coverage 55.5%.
+- Documentation baseline updated to requirement spec v2.15, feasibility v2.4, test report v2.9, CR-2026-001-016.
+
 ## [2.5.1] - 2026-12-23
 
 ### Security
