@@ -13,17 +13,11 @@ All notable changes to this project are documented here.
 - Real upload materials moved outside the repository; `.gitignore` rewritten in UTF-8.
 - Security scan: DB/JWT hardcoded secrets removed; remaining default student password documented.
 
-## [2.6.0] - 2026-12-28
-
-### Added
-- Configurable project options (CR-2026-016): new `project_option` table for project categories and amount tiers (label + amount), `project.amount_label` snapshot column, and 4 admin-only APIs `GET/POST /api/project-options`, `PUT/DELETE /api/project-options/{id}`.
-- In-dialog option management in the admin project form: create/edit/delete categories and amount tiers without leaving the project dialog.
+## [2.6.1] - 2026-12-28
 
 ### Changed
-- Project category and amount tier are now dropdowns; selecting a tier fills the project amount; existing projects keep category/amount label/amount snapshots when options are edited or deleted.
-- Renamed the UI label "项目类型" to "流程类型" (scholarship review vs. poverty certification).
-- Interface count 57 → 61, controller 13 → 14, table 13 → 14; 27 test classes / 225 tests, instruction coverage 71.3%, branch coverage 55.5%.
-- Documentation baseline updated to requirement spec v2.15, feasibility v2.4, test report v2.9, CR-2026-001-016.
+- Renamed the user-facing term "异议" (objection) to "申诉" (appeal) across frontend copy, backend notifications/operation logs, seed SQL labels and all current documentation (CR-2026-017). The rule is unchanged: only the student applicant can submit an appeal for their own application while it is under publicity. Internal table `objection`, API `/api/objections`, class names and notification type codes are unchanged.
+- Documentation baseline updated to requirement spec v2.16, feasibility v2.5, test report v2.10, CR-2026-001-017.
 
 ## [2.6.0] - 2026-12-28
 

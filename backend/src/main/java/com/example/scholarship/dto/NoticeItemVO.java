@@ -14,7 +14,7 @@ public class NoticeItemVO {
     private String finalLevelText;
     private Integer status;
     private String statusText;
-    /** 当前登录学生本人是否是该条目的申请人（前端据此显示「提异议」） */
+    /** 当前登录学生本人是否是该条目的申请人（前端据此显示「提申诉」） */
     private Boolean mine;
 
     public Long getApplicationId() {

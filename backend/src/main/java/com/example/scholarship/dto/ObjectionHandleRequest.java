@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * 处理异议入参：result 1 维持原判 / 2 改判
+ * 处理申诉入参：result 1 维持原判 / 2 改判
  */
 public class ObjectionHandleRequest {
 

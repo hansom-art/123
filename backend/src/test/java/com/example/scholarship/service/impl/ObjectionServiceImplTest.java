@@ -117,8 +117,8 @@ class ObjectionServiceImplTest {
 
         assertThat(result.getId()).isEqualTo(9L);
         verify(objectionMapper).insert(any());
-        verify(operationLogService).record("提交异议", "OBJECTION", 9L, null, 0, "成绩计算有误");
-        verify(notificationService).sendToUsers(eq(List.of(1L)), eq("OBJECTION_SUBMITTED"), eq("新的异议待处理"),
+        verify(operationLogService).record("提交申诉", "OBJECTION", 9L, null, 0, "成绩计算有误");
+        verify(notificationService).sendToUsers(eq(List.of(1L)), eq("OBJECTION_SUBMITTED"), eq("新的申诉待处理"),
                 org.mockito.ArgumentMatchers.contains("测试项目"), eq("OBJECTION"), eq(9L));
     }
 
@@ -155,8 +155,8 @@ class ObjectionServiceImplTest {
         ObjectionVO result = service.handle(9L, request);
 
         assertThat(result.getStatus()).isEqualTo(1);
-        verify(operationLogService).record("处理异议-维持原判", "OBJECTION", 9L, 0, 1, "维持原结果");
-        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("异议处理结果"),
+        verify(operationLogService).record("处理申诉-维持原判", "OBJECTION", 9L, 0, 1, "维持原结果");
+        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("申诉处理结果"),
                 org.mockito.ArgumentMatchers.contains("维持原判"), eq("OBJECTION"), eq(9L));
     }
 
@@ -180,15 +180,15 @@ class ObjectionServiceImplTest {
 
         assertThat(result.getStatus()).isEqualTo(2);
         verify(quotaMapper).update(any(), any());
-        verify(operationLogService).record("处理异议-改判", "OBJECTION", 9L, 0, 2, "改判驳回");
-        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("异议处理结果"),
+        verify(operationLogService).record("处理申诉-改判", "OBJECTION", 9L, 0, 2, "改判驳回");
+        verify(notificationService).send(eq(10L), eq("OBJECTION_HANDLED"), eq("申诉处理结果"),
                 org.mockito.ArgumentMatchers.contains("改判"), eq("OBJECTION"), eq(9L));
     }
 
     private static ObjectionCreateRequest request() {
         ObjectionCreateRequest request = new ObjectionCreateRequest();
         request.setApplicationId(100L);
-        request.setContent("异议");
+        request.setContent("申诉");
         return request;
     }
 

@@ -9,8 +9,8 @@ alwaysApply: false
 - Controller 只做参数接收、`@Valid`、`Roles.check`、`Result` 包装；业务分支放 Service。
 - 统一返回 `Result`；业务错误抛 `BizException`，不要每个接口 try-catch。
 - 权限在 Service 层校验：学生本人、辅导员本系、管理员全院但不能审核。
-- 状态机只允许 0/2/3/4/5；跃迁 0→2、2→4、2→5、5→0、4→3、3→4；异议补 3→5；非法跃迁 400。
-- 审核、名额、异议、批量审核必须 `@Transactional`；名额占用用条件更新 `used_num < quota_num`。
+- 状态机只允许 0/2/3/4/5；跃迁 0→2、2→4、2→5、5→0、4→3、3→4；申诉补 3→5；非法跃迁 400。
+- 审核、名额、申诉、批量审核必须 `@Transactional`；名额占用用条件更新 `used_num < quota_num`。
 - 名额手工下达：合计必须等于 `project.total_quota`；不得低于 `used_num`；项目状态 ≥2 拒绝；没有试算接口。
 - 建档通过必须传 `finalLevel` 1/2/3；公示结束写 `poverty_cert`；建档不占名额。
 - 机器预审仅提示、不阻断；结果 0/1/2/3；建档不预审；不要自动改状态。

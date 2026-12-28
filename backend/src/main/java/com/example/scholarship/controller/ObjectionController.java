@@ -18,10 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 异议接口（3 个）
- * POST /api/objections             学生提交异议（仅公示期内、本人公示中的申请）
- * GET  /api/objections             管理端查询异议（可按 status 过滤）
- * PUT  /api/objections/{id}/handle 处理异议（1 维持原判 / 2 改判）
+ * 申诉接口（3 个）
+ * POST /api/objections             学生提交申诉（仅公示期内、本人公示中的申请）
+ * GET  /api/objections             管理端查询申诉（可按 status 过滤）
+ * PUT  /api/objections/{id}/handle 处理申诉（1 维持原判 / 2 改判）
  */
 @RestController
 @RequestMapping("/api/objections")

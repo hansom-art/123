@@ -34,7 +34,7 @@ public interface UserService {
     /** 停用/启用学生账号：0 正常，1 停用 */
     UserVO updateStatus(Long id, UserStatusRequest request);
 
-    /** 删除学生：仅允许无申请/异议/认定记录的错误账号；有历史数据返回 400 */
+    /** 删除学生：仅允许无申请/申诉/认定记录的错误账号；有历史数据返回 400 */
     void deleteStudent(Long id);
 
     /** 重置密码：管理员可重置学生/辅导员；辅导员只能重置本系学生；newPassword 留空=123456 */

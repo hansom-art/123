@@ -23,7 +23,7 @@ status=2 待审核
       ▼ 管理员按项目发起公示
 status=4 → 3（公示中，锁定）
       │
-      ├── 学生提异议 → 管理员维持或改判
+      ├── 学生提申诉 → 管理员维持或改判
       └── 公示结束：status=3 → 4，写 poverty_cert
 ```
 
@@ -37,7 +37,7 @@ status=4 → 3（公示中，锁定）
 | `project_field` | 表单配置 | `material` mode 2 必填；`difficulty` mode 2 |
 | `application` | 申请主体 | `difficulty_level` 诉求等级、`final_level` 最终等级、`material_path` |
 | `poverty_cert` | 认定结果 | `(student_id, academic_year)` 唯一，`level` 1/2/3 |
-| `notice` / `objection` | 公示与异议 | 批次、5 个工作日、改判 |
+| `notice` / `objection` | 公示与申诉 | 批次、5 个工作日、改判 |
 | `operation_log` | 留痕 | 开始审核、通过、驳回、公示、认定 |
 
 ### 3.2 关键字段规则

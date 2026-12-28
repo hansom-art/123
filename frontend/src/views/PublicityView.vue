@@ -1,7 +1,7 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">姓名全显、学号脱敏（如 ******2102）；公示期内可对本人申请提异议</span>
+      <span class="muted">姓名全显、学号脱敏（如 ******2102）；公示期内可对本人申请提申诉</span>
       <div class="spacer" />
       <el-button @click="load">刷新</el-button>
     </div>
@@ -54,7 +54,7 @@
             type="primary"
             @click="openObjection(row)"
           >
-            提异议
+            提申诉
           </el-button>
           <span v-else class="muted">—</span>
         </template>
@@ -73,23 +73,23 @@
     </template>
   </el-dialog>
 
-  <el-dialog v-model="objectionVisible" title="提交异议" width="500px" @closed="objectionContent = ''">
+  <el-dialog v-model="objectionVisible" title="提交申诉" width="500px" @closed="objectionContent = ''">
     <el-form label-width="90px">
       <el-form-item label="评审项目">
         <span>{{ current ? current.projectName : '' }}</span>
       </el-form-item>
-      <el-form-item label="异议内容" required>
+      <el-form-item label="申诉内容" required>
         <el-input
           v-model="objectionContent"
           type="textarea"
           :rows="4"
           maxlength="500"
           show-word-limit
-          placeholder="请说明对公示结果的异议理由"
+          placeholder="请说明对公示结果的申诉理由"
         />
       </el-form-item>
     </el-form>
-    <div class="hint">同一申请在公示期内只能有一条待处理异议，处理结果可在「我的申请」中查看。</div>
+    <div class="hint">同一申请在公示期内只能有一条待处理申诉，处理结果可在「我的申请」中查看。</div>
     <template #footer>
       <el-button @click="objectionVisible = false">取消</el-button>
       <el-button type="primary" :loading="submitting" @click="handleObjection">提交</el-button>
@@ -173,7 +173,7 @@ function openObjection(item) {
 
 async function handleObjection() {
   if (!objectionContent.value.trim()) {
-    ElMessage.warning('异议内容不能为空')
+    ElMessage.warning('申诉内容不能为空')
     return
   }
   submitting.value = true
@@ -182,7 +182,7 @@ async function handleObjection() {
       applicationId: objectionTarget.value.applicationId,
       content: objectionContent.value.trim()
     })
-    ElMessage.success('异议已提交')
+    ElMessage.success('申诉已提交')
     objectionVisible.value = false
     await load()
   } catch (e) {

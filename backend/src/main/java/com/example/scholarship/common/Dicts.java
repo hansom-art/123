@@ -64,7 +64,7 @@ public final class Dicts {
         };
     }
 
-    /** 异议状态：0待处理 1维持原判 2改判 */
+    /** 申诉状态：0待处理 1维持原判 2改判 */
     public static String objectionStatus(Integer status) {
         if (status == null) {
             return "";

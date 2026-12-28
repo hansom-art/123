@@ -99,7 +99,7 @@ src/components/ 通用组件（如有）
 
 - 沿用 Element Plus 默认风格与现有 `.page-card`、`.toolbar`、`.section-title`、`.muted`、`.danger` 类。
 - 不引入新的 CSS 框架；scoped style。
-- 关键操作二次确认（删除、审核、公示、异议处理）。
+- 关键操作二次确认（删除、审核、公示、申诉处理）。
 - 空状态、加载中、错误提示必须存在。
 - 页面在 1366×768 下可用；不要求移动端。
 

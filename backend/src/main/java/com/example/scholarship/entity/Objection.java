@@ -9,7 +9,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDateTime;
 
 /**
- * 异议：objection
+ * 申诉：objection
  * status: 0 待处理，1 维持原判，2 改判。
  */
 @TableName("objection")

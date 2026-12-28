@@ -98,7 +98,7 @@ public class OperationLogServiceImpl implements OperationLogService {
         return vo;
     }
 
-    /** 只有申请 / 公示 / 异议有状态字典；系、班级、用户类日志的状态列留空 */
+    /** 只有申请 / 公示 / 申诉有状态字典；系、班级、用户类日志的状态列留空 */
     private static String statusText(String targetType, Integer status) {
         if (targetType == null || status == null) {
             return null;

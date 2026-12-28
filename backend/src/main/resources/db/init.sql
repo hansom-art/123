@@ -227,13 +227,13 @@ CREATE TABLE `notice`
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_general_ci COMMENT ='公示批次表';
 
--- 7.3 异议（阶段 4：仅公示期内可提交，处理结果 维持原判/改判 二选一）
+-- 7.3 申诉（阶段 4：仅公示期内可提交，处理结果 维持原判/改判 二选一）
 CREATE TABLE `objection`
 (
     `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
     `application_id` BIGINT UNSIGNED NOT NULL COMMENT '申请 id',
-    `student_id`     BIGINT UNSIGNED NOT NULL COMMENT '提出异议的学生 id',
-    `content`        VARCHAR(500)    NOT NULL COMMENT '异议内容',
+    `student_id`     BIGINT UNSIGNED NOT NULL COMMENT '提出申诉的学生 id',
+    `content`        VARCHAR(500)    NOT NULL COMMENT '申诉内容',
     `status`         TINYINT         NOT NULL DEFAULT 0 COMMENT '0待处理 1维持原判 2改判',
     `handle_opinion` VARCHAR(500)             DEFAULT NULL COMMENT '处理意见',
     `handled_at`     DATETIME                 DEFAULT NULL COMMENT '处理时间',
@@ -245,7 +245,7 @@ CREATE TABLE `objection`
     KEY `idx_status` (`status`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_general_ci COMMENT ='异议表';
+  COLLATE = utf8mb4_general_ci COMMENT ='申诉表';
 
 -- 7.4 操作日志（阶段 4：只增不改，记录所有状态变更）
 CREATE TABLE `operation_log`
@@ -508,7 +508,7 @@ VALUES (1001, 1, '2026-11-16', '2026-11-20', 1),
        (1006, 4, '2026-11-27', '2026-12-03', 0);
 
 -- 12.6 申请 31 条：励志 6 / 建档 10 / 国家奖学金 6 / 国家助学金 9
---      显式 id 1001 起，便于评议、公示、异议、日志按 id 关联
+--      显式 id 1001 起，便于评议、公示、申诉、日志按 id 关联
 INSERT INTO `application` (`id`, `project_id`, `student_id`, `reason`, `gpa`, `rank_no`,
                            `difficulty_level`, `material_path`, `final_level`, `status`, `reject_reason`,
                            `notice_id`, `active_flag`, `extra_json`, `created_at`)
@@ -591,7 +591,7 @@ VALUES ((SELECT `id` FROM `user` WHERE `username` = '2224012001'), '2025-2026', 
        ((SELECT `id` FROM `user` WHERE `username` = '2224022103'), '2025-2026', 2, NULL, '2026-06-30 16:00:00'),
        ((SELECT `id` FROM `user` WHERE `username` = '2224032101'), '2025-2026', 3, NULL, '2026-06-30 16:00:00');
 
--- 12.9 异议 2 条：1 待处理 + 1 维持原判（均挂在公示中的申请上）
+-- 12.9 申诉 2 条：1 待处理 + 1 维持原判（均挂在公示中的申请上）
 INSERT INTO `objection` (`id`, `application_id`, `student_id`, `content`, `status`,
                          `handle_opinion`, `handled_at`, `created_at`)
 VALUES (2001, 1003, (SELECT `id` FROM `user` WHERE `username` = '2224012001'),
@@ -647,7 +647,7 @@ VALUES ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', 
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '发起公示', 'NOTICE', 1004, NULL, 0, '2026-11-27 ~ 2026-12-03', '2026-11-27 09:00:00'),
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '发起公示', 'NOTICE', 1005, NULL, 0, '2026-11-26 ~ 2026-12-02', '2026-11-26 09:10:00'),
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '发起公示', 'NOTICE', 1006, NULL, 0, '2026-11-27 ~ 2026-12-03', '2026-11-27 09:10:00'),
-       ((SELECT `id` FROM `user` WHERE `username` = '2224012001'), '张敏睿', '提交异议', 'OBJECTION', 2001, NULL, 0, '评议分与班级公示的排名不一致，申请复核打分记录。', '2026-11-28 10:20:00'),
+       ((SELECT `id` FROM `user` WHERE `username` = '2224012001'), '张敏睿', '提交申诉', 'OBJECTION', 2001, NULL, 0, '评议分与班级公示的排名不一致，申请复核打分记录。', '2026-11-28 10:20:00'),
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '新增系', 'DEPARTMENT', 1, NULL, NULL, '计算机系', '2026-08-20 09:00:00'),
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '新增系', 'DEPARTMENT', 2, NULL, NULL, '软件系', '2026-08-20 09:05:00'),
        ((SELECT `id` FROM `user` WHERE `username` = 'admin01'), '刘管理员', '新增班级', 'CLASS', 3, NULL, NULL, '计算机24-3 → 计算机系', '2026-08-20 09:10:00');

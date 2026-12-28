@@ -29,7 +29,7 @@
   <text x="370" y="156" font-size="14" fill="#333333">学生提交申请 → 老师审核（建档录 A/B/C）</text>
   <text x="370" y="182" font-size="14" fill="#333333">辅导员审核（通过 / 驳回）</text>
   <text x="370" y="208" font-size="14" fill="#333333">管理员发起公示（5 个工作日）</text>
-  <text x="370" y="234" font-size="14" fill="#333333">异议处理 → 结束公示</text>
+  <text x="370" y="234" font-size="14" fill="#333333">申诉处理 → 结束公示</text>
 
   <!-- 域 ② 角色与页面 -->
   <rect x="350" y="286" width="330" height="156" rx="10" fill="#f0f9eb" stroke="#67c23a" stroke-width="1.5"/>
@@ -44,7 +44,7 @@
   <text x="370" y="506" font-size="17" font-weight="bold" fill="#a86b16">③ 数据与接口</text>
   <text x="370" y="536" font-size="14" fill="#333333">14 张表 · 14 个领域对象</text>
   <text x="370" y="562" font-size="14" fill="#333333">61 个接口：认证 4 / 项目 4 / 项目选项 4</text>
-  <text x="370" y="588" font-size="14" fill="#333333">名额 2 / 申请 14 / 公示 4 / 异议 3 / 建档 1</text>
+  <text x="370" y="588" font-size="14" fill="#333333">名额 2 / 申请 14 / 公示 4 / 申诉 3 / 建档 1</text>
   <text x="370" y="614" font-size="14" fill="#333333">文件 1 / 组织 8 / 统计 1 / 日志 1 / 用户 10 / 消息 4 · MySQL 8</text>
 
   <!-- 域 ④ 规则与算法 -->
@@ -63,11 +63,11 @@
 
   <!-- 详情 A：状态机 -->
   <rect x="720" y="76" width="800" height="190" rx="10" fill="#ffffff" stroke="#409eff" stroke-width="1.5"/>
-  <text x="740" y="106" font-size="16" font-weight="bold" fill="#2b6cb0">申请状态机（6 条合法跃迁 + 异议改判）</text>
+  <text x="740" y="106" font-size="16" font-weight="bold" fill="#2b6cb0">申请状态机（6 条合法跃迁 + 申诉改判）</text>
   <text x="740" y="142" font-size="14" fill="#333333">建档：0 提交 → 2 待审核 → 4 通过（录 A/B/C）</text>
   <text x="740" y="172" font-size="14" fill="#333333">奖学金：0 提交 → 2 待审核 → 4 通过（占用名额）</text>
   <text x="740" y="202" font-size="14" fill="#333333">4 → 3 公示中　3 → 4 结束公示　2 → 5 驳回 → 0 重提</text>
-  <text x="740" y="232" font-size="14" fill="#333333">建档不占名额；公示结束写 poverty_cert；异议改判 3→5 回退名额</text>
+  <text x="740" y="232" font-size="14" fill="#333333">建档不占名额；公示结束写 poverty_cert；申诉改判 3→5 回退名额</text>
 
   <!-- 详情 B：页面 -->
   <rect x="720" y="286" width="800" height="190" rx="10" fill="#ffffff" stroke="#67c23a" stroke-width="1.5"/>
@@ -82,7 +82,7 @@
   <text x="740" y="526" font-size="16" font-weight="bold" fill="#a86b16">14 张数据表</text>
   <text x="740" y="562" font-size="14" fill="#333333">user 用户　·　department 系　·　class_info 班</text>
   <text x="740" y="592" font-size="14" fill="#333333">project 项目　·　project_field 表单　·　quota 系名额</text>
-  <text x="740" y="622" font-size="14" fill="#333333">application 申请　·　notice 公示　·　holiday 节假日　·　objection 异议</text>
+  <text x="740" y="622" font-size="14" fill="#333333">application 申请　·　notice 公示　·　holiday 节假日　·　objection 申诉</text>
   <text x="740" y="652" font-size="14" fill="#333333">poverty_cert 认定　·　operation_log 日志　·　notification 消息　·　project_option 选项　·　（共 14 张表）</text>
 
   <!-- 详情 D：技术栈与进度 -->

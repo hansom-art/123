@@ -396,7 +396,7 @@ public class UserServiceImpl implements UserService {
         long certs = povertyCertMapper.selectCount(Wrappers.<com.example.scholarship.entity.PovertyCert>lambdaQuery()
                 .eq(com.example.scholarship.entity.PovertyCert::getStudentId, id));
         if (applications + objections + certs > 0) {
-            throw new BizException("该学生已有申请/异议/认定记录，不能删除；请改为“停用”");
+            throw new BizException("该学生已有申请/申诉/认定记录，不能删除；请改为“停用”");
         }
 
         userMapper.deletePhysical(id);

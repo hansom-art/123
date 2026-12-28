@@ -1,7 +1,7 @@
 <template>
   <div class="notification-page">
     <el-card shadow="never" class="page-card">
-      <PageHeader title="消息中心" description="站内消息提醒：申请审核、公示开始/结束、异议提交与处理结果" />
+      <PageHeader title="消息中心" description="站内消息提醒：申请审核、公示开始/结束、申诉提交与处理结果" />
       <FilterBar>
         <el-radio-group v-model="onlyUnread" @change="handleFilterChange">
           <el-radio-button :value="false">全部</el-radio-button>
@@ -42,7 +42,7 @@
       <EmptyState
         v-else
         :title="onlyUnread ? '没有未读消息' : '暂无消息'"
-        :description="onlyUnread ? '所有消息都已读，可切换到「全部」查看历史消息' : '审核结果、公示与异议处理提醒会显示在这里'"
+        :description="onlyUnread ? '所有消息都已读，可切换到「全部」查看历史消息' : '审核结果、公示与申诉处理提醒会显示在这里'"
         :action-text="onlyUnread ? '查看全部' : ''"
         @action="showAll"
       />

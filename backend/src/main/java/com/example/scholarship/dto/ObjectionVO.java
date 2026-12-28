@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
 /**
- * 异议出参：管理端查询用，管理员可见完整信息
+ * 申诉出参：管理端查询用，管理员可见完整信息
  */
 public class ObjectionVO {
 

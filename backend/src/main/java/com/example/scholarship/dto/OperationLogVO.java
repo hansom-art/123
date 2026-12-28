@@ -17,9 +17,9 @@ public class OperationLogVO {
     private Long targetId;
     private Integer beforeStatus;
     private Integer afterStatus;
-    /** 变更前状态中文；非申请/公示/异议对象时为 null */
+    /** 变更前状态中文；非申请/公示/申诉对象时为 null */
     private String beforeStatusText;
-    /** 变更后状态中文；非申请/公示/异议对象时为 null */
+    /** 变更后状态中文；非申请/公示/申诉对象时为 null */
     private String afterStatusText;
     private String opinion;
 

@@ -78,9 +78,9 @@
           <div class="stat-sub">{{ dashboardStats.rateText }}</div>
         </el-card>
         <el-card v-if="role === 3" shadow="never" class="stat-card" v-loading="loading.objections">
-          <div class="stat-label">待处理异议</div>
+          <div class="stat-label">待处理申诉</div>
           <div class="stat-value num">{{ objectionPending }}</div>
-          <div class="stat-sub">公示期内的学生异议</div>
+          <div class="stat-sub">公示期内的学生申诉</div>
         </el-card>
       </div>
       <el-card shadow="never" class="quick-card">

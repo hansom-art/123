@@ -169,7 +169,7 @@ public class NoticeServiceImpl implements NoticeService {
 
         Long pending = countPendingObjections(id);
         if (pending > 0) {
-            throw new BizException("存在 " + pending + " 条待处理异议，不能结束公示");
+            throw new BizException("存在 " + pending + " 条待处理申诉，不能结束公示");
         }
         return doClose(notice, "结束公示");
     }
@@ -183,7 +183,7 @@ public class NoticeServiceImpl implements NoticeService {
                 .lt(Notice::getEndDate, today));
         int closed = 0;
         for (Notice notice : expired) {
-            // 有待处理异议的批次不自动结束，避免把异议“关”在公示期之外
+            // 有待处理申诉的批次不自动结束，避免把申诉“关”在公示期之外
             if (countPendingObjections(notice.getId()) > 0) {
                 continue;
             }
@@ -193,7 +193,7 @@ public class NoticeServiceImpl implements NoticeService {
         return closed;
     }
 
-    /** 待处理异议条数：按该公示批次下的申请统计 */
+    /** 待处理申诉条数：按该公示批次下的申请统计 */
     private Long countPendingObjections(Long noticeId) {
         List<Long> applicationIds = applicationMapper.selectList(Wrappers.<Application>lambdaQuery()
                         .eq(Application::getNoticeId, noticeId)

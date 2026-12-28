@@ -40,7 +40,7 @@ export const POVERTY_LEVEL_OPTIONS = [
 export const TARGET_TYPE_OPTIONS = [
   { value: 'APPLICATION', label: '申请' },
   { value: 'NOTICE', label: '公示批次' },
-  { value: 'OBJECTION', label: '异议' },
+  { value: 'OBJECTION', label: '申诉' },
   { value: 'USER', label: '用户' },
   { value: 'DEPARTMENT', label: '系' },
   { value: 'CLASS', label: '班级' }

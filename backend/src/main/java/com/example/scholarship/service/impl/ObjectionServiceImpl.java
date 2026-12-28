@@ -39,8 +39,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 异议业务实现。
- * 规则：仅公示期内、本人公示中的申请可提；同一申请只能有一条待处理异议；
+ * 申诉业务实现。
+ * 规则：仅公示期内、本人公示中的申请可提；同一申请只能有一条待处理申诉；
  *      处理结果 1 维持原判（申请不变）/ 2 改判（3→5 驳回、回退名额、意见写入 reject_reason）。
  */
 @Service
@@ -86,11 +86,11 @@ public class ObjectionServiceImpl implements ObjectionService {
             throw new BizException("申请不存在");
         }
         if (!application.getStudentId().equals(me)) {
-            throw new BizException(403, "只能对本人的申请提出异议");
+            throw new BizException(403, "只能对本人的申请提出申诉");
         }
         if (application.getStatus() == null || application.getStatus() != 3) {
             throw new BizException("申请当前状态为「" + Dicts.applicationStatus(application.getStatus())
-                    + "」，只有「公示中」可以提异议");
+                    + "」，只有「公示中」可以提申诉");
         }
         Notice notice = application.getNoticeId() == null ? null
                 : noticeMapper.selectById(application.getNoticeId());
@@ -98,21 +98,21 @@ public class ObjectionServiceImpl implements ObjectionService {
             throw new BizException("该申请未进入公示批次");
         }
         if (notice.getStatus() != null && notice.getStatus() == 1) {
-            throw new BizException("公示已结束，不能提异议");
+            throw new BizException("公示已结束，不能提申诉");
         }
         LocalDate today = LocalDate.now(ZONE);
         if (notice.getStartDate() != null && today.isBefore(notice.getStartDate())) {
             throw new BizException("公示尚未开始");
         }
         if (notice.getEndDate() != null && today.isAfter(notice.getEndDate())) {
-            throw new BizException("公示已结束，不能提异议");
+            throw new BizException("公示已结束，不能提申诉");
         }
 
         Long pending = objectionMapper.selectCount(Wrappers.<Objection>lambdaQuery()
                 .eq(Objection::getApplicationId, application.getId())
                 .eq(Objection::getStatus, 0));
         if (pending != null && pending > 0) {
-            throw new BizException("该申请已有待处理异议，请等待处理结果");
+            throw new BizException("该申请已有待处理申诉，请等待处理结果");
         }
 
         Objection objection = new Objection();
@@ -122,7 +122,7 @@ public class ObjectionServiceImpl implements ObjectionService {
         objection.setStatus(0);
         objectionMapper.insert(objection);
 
-        operationLogService.record("提交异议", "OBJECTION", objection.getId(), null, 0,
+        operationLogService.record("提交申诉", "OBJECTION", objection.getId(), null, 0,
                 request.getContent().trim());
         notifyAdmins(application, objection, request.getContent().trim());
         return toVO(objectionMapper.selectById(objection.getId()));
@@ -143,10 +143,10 @@ public class ObjectionServiceImpl implements ObjectionService {
         Roles.check(UserContext.getRole(), Roles.ADMIN);
         Objection objection = objectionMapper.selectById(id);
         if (objection == null) {
-            throw new BizException("异议不存在");
+            throw new BizException("申诉不存在");
         }
         if (objection.getStatus() == null || objection.getStatus() != 0) {
-            throw new BizException("该异议已处理，不能重复处理");
+            throw new BizException("该申诉已处理，不能重复处理");
         }
 
         int result = request.getResult();
@@ -155,7 +155,7 @@ public class ObjectionServiceImpl implements ObjectionService {
         if (result == 2) {
             Application application = applicationMapper.selectById(objection.getApplicationId());
             if (application == null) {
-                throw new BizException("异议对应的申请不存在");
+                throw new BizException("申诉对应的申请不存在");
             }
             if (application.getStatus() == null || application.getStatus() != 3) {
                 throw new BizException("申请当前状态为「" + Dicts.applicationStatus(application.getStatus())
@@ -176,19 +176,19 @@ public class ObjectionServiceImpl implements ObjectionService {
         objection.setHandledAt(LocalDateTime.now(ZONE));
         objectionMapper.updateById(objection);
 
-        operationLogService.record(result == 2 ? "处理异议-改判" : "处理异议-维持原判",
+        operationLogService.record(result == 2 ? "处理申诉-改判" : "处理申诉-维持原判",
                 "OBJECTION", id, 0, result, opinion);
         if (result == 2) {
-            operationLogService.record("异议改判", "APPLICATION", objection.getApplicationId(), 3, 5, opinion);
+            operationLogService.record("申诉改判", "APPLICATION", objection.getApplicationId(), 3, 5, opinion);
         }
         try {
             String content = result == 2
-                    ? "你的异议已改判：申请被驳回并回退名额；处理意见：" + opinion
-                    : "你的异议已处理：维持原判；处理意见：" + opinion;
-            notificationService.send(objection.getStudentId(), "OBJECTION_HANDLED", "异议处理结果",
+                    ? "你的申诉已改判：申请被驳回并回退名额；处理意见：" + opinion
+                    : "你的申诉已处理：维持原判；处理意见：" + opinion;
+            notificationService.send(objection.getStudentId(), "OBJECTION_HANDLED", "申诉处理结果",
                     content, "OBJECTION", objection.getId());
         } catch (Exception e) {
-            log.warn("异议处理通知发送失败: {}", e.getMessage());
+            log.warn("申诉处理通知发送失败: {}", e.getMessage());
         }
 
         return toVO(objectionMapper.selectById(id));
@@ -196,7 +196,7 @@ public class ObjectionServiceImpl implements ObjectionService {
 
     // ------------------------------------------------------------------ 站内通知（失败不影响主业务）
 
-    /** 学生提交异议后通知全部未停用管理员（role=3） */
+    /** 学生提交申诉后通知全部未停用管理员（role=3） */
     private void notifyAdmins(Application application, Objection objection, String content) {
         try {
             List<User> admins = userMapper.selectList(Wrappers.<User>lambdaQuery()
@@ -212,11 +212,11 @@ public class ObjectionServiceImpl implements ObjectionService {
             String projectName = project == null ? "评审项目" : project.getName();
             UserContext.LoginUser login = UserContext.get();
             String studentName = login == null ? "学生" : login.realName();
-            notificationService.sendToUsers(ids, "OBJECTION_SUBMITTED", "新的异议待处理",
-                    "学生 " + studentName + " 对「" + projectName + "」提出异议：" + content,
+            notificationService.sendToUsers(ids, "OBJECTION_SUBMITTED", "新的申诉待处理",
+                    "学生 " + studentName + " 对「" + projectName + "」提出申诉：" + content,
                     "OBJECTION", objection.getId());
         } catch (Exception e) {
-            log.warn("提交异议通知发送失败: {}", e.getMessage());
+            log.warn("提交申诉通知发送失败: {}", e.getMessage());
         }
     }
 

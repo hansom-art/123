@@ -1,7 +1,7 @@
 ﻿<template>
   <el-card shadow="never" class="page-card">
     <div class="toolbar">
-      <span class="muted">公示天数按项目配置（默认 5 个工作日），期间学生可提异议</span>
+      <span class="muted">公示天数按项目配置（默认 5 个工作日），期间学生可提申诉</span>
       <div class="spacer" />
       <el-button @click="loadAll">刷新</el-button>
       <el-button type="primary" @click="openCreate">发起公示</el-button>
@@ -33,10 +33,10 @@
     <EmptyState
       v-else
       title="还没有公示批次"
-      description="选择项目发起公示后，批次会显示在这里；公示期间可查看明细并处理异议"
+      description="选择项目发起公示后，批次会显示在这里；公示期间可查看明细并处理申诉"
     />
 
-    <div class="section-title">异议处理</div>
+    <div class="section-title">申诉处理</div>
     <div class="toolbar">
       <el-select v-model="objectionStatus" placeholder="全部状态" clearable class="filter" @change="loadObjections">
         <el-option :value="0" label="待处理" />
@@ -50,7 +50,7 @@
       <el-table-column prop="studentNo" label="学号" width="130" />
       <el-table-column prop="className" label="班级" width="110" />
       <el-table-column prop="projectName" label="评审项目" min-width="160" show-overflow-tooltip />
-      <el-table-column prop="content" label="异议内容" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="content" label="申诉内容" min-width="200" show-overflow-tooltip />
       <el-table-column label="状态" width="95">
         <template #default="{ row }">
           <el-tag :type="objectionType(row.status)" effect="light">{{ row.statusText }}</el-tag>
@@ -64,7 +64,7 @@
         </template>
       </el-table-column>
     </el-table>
-    <EmptyState v-else title="没有异议记录" description="公示期内学生提交的异议会显示在这里，可在此维持原判或改判" />
+    <EmptyState v-else title="没有申诉记录" description="公示期内学生提交的申诉会显示在这里，可在此维持原判或改判" />
   </el-card>
 
   <el-dialog v-model="createVisible" title="发起公示" width="520px" @closed="resetCreate">
@@ -136,12 +136,12 @@
     </template>
   </el-dialog>
 
-  <el-dialog v-model="handleVisible" title="处理异议" width="520px" @closed="resetHandle">
+  <el-dialog v-model="handleVisible" title="处理申诉" width="520px" @closed="resetHandle">
     <el-descriptions v-if="handleTarget.id" :column="1" border class="handle-info">
       <el-descriptions-item label="学生">
         {{ handleTarget.realName }}（{{ handleTarget.className }}）
       </el-descriptions-item>
-      <el-descriptions-item label="异议内容">{{ handleTarget.content }}</el-descriptions-item>
+      <el-descriptions-item label="申诉内容">{{ handleTarget.content }}</el-descriptions-item>
     </el-descriptions>
     <el-form label-width="90px">
       <el-form-item label="处理结果" required>
@@ -342,7 +342,7 @@ async function handleSubmit() {
     try {
       await ElMessageBox.confirm(
         '改判会把该申请置为「已驳回」并回退 1 个已用名额，学生可修改后重新提交。',
-        '异议改判',
+        '申诉改判',
         { type: 'warning', confirmButtonText: '确认改判', cancelButtonText: '取消' }
       )
     } catch (e) {

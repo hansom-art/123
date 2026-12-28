@@ -546,7 +546,7 @@ async function handleToggleStudentStatus(row) {
 async function handleDeleteStudent(row) {
   try {
     await ElMessageBox.confirm(
-      `确定删除学生「${row.realName}」吗？删除不可恢复；有申请/异议/认定记录时会被拒绝，建议优先停用。`,
+      `确定删除学生「${row.realName}」吗？删除不可恢复；有申请/申诉/认定记录时会被拒绝，建议优先停用。`,
       '删除学生',
       { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' }
     )

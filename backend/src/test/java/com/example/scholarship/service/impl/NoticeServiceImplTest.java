@@ -186,7 +186,7 @@ class NoticeServiceImplTest {
 
         assertThatThrownBy(() -> service.close(9L))
                 .isInstanceOf(BizException.class)
-                .hasMessageContaining("待处理异议");
+                .hasMessageContaining("待处理申诉");
     }
 
     @Test
