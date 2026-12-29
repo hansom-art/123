@@ -206,6 +206,7 @@ def deliverable_status(root: Path):
         ("docs/需求变更说明-CR-2026-001-018.docx", "变更说明 CR-001-018"),
         ("docs/可行性研究报告-v2.docx", "可行性研究报告 v2"),
         ("docs/测试报告-v2.md", "测试报告 v2"),
+        ("docs/答辩演示脚本.docx", "演示脚本 v1.0"),
         ("research.md", "RePPIT Research"),
         ("proposal.md", "RePPIT Proposal"),
         ("plan.md", "RePPIT Plan"),

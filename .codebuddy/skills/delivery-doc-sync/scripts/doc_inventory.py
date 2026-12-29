@@ -27,6 +27,7 @@ PAIRS = [
     ("docs/可行性研究报告-v2.md", "docs/可行性研究报告-v2.docx", "可行性报告", "docx"),
     ("docs/测试报告-v2.md", "docs/测试报告-v2.docx", "测试报告", "docx"),
     ("docs/项目全景图.md", "docs/项目全景图.svg", "项目全景图", "svg"),
+    ("docs/答辩演示脚本.md", "docs/答辩演示脚本.docx", "演示脚本", "docx"),
 ]
 
 REQUIRED = [
@@ -34,6 +35,7 @@ REQUIRED = [
     ("docs/需求变更说明-CR-2026-001-018.docx", "变更说明 docx"),
     ("docs/可行性研究报告-v2.docx", "可行性 docx"),
     ("docs/测试报告-v2.docx", "测试报告 docx"),
+    ("docs/答辩演示脚本.docx", "演示脚本 docx"),
     ("docs/测试覆盖率报告.md", "覆盖率报告"),
     ("docs/项目全景图.svg", "项目全景图 svg"),
     ("research.md", "RePPIT Research"),

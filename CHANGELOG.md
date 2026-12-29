@@ -4,8 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-
 ### Added
+- Defense demo script `docs/答辩演示脚本.md/.docx`: 10-minute demo flow, step-by-step click paths, Q&A talking points, troubleshooting, 5-minute cut and seed data quick reference.
 - Open-source repository files: LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue/PR templates, CI.
 - Environment-based configuration for DB password, JWT secret, CORS and frontend API base URL.
 - `.env.example` for backend/frontend.
@@ -13,6 +13,7 @@ All notable changes to this project are documented here.
 ### Changed
 - Real upload materials moved outside the repository; `.gitignore` rewritten in UTF-8.
 - Security scan: DB/JWT hardcoded secrets removed; remaining default student password documented.
+- Final wrap-up (2026-12-29): acceptance confirmed by the user; GitHub publishing and defense slides are intentionally skipped.
 
 ## [2.6.2] - 2026-12-28
 

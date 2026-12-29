@@ -9,6 +9,8 @@
 ![Status](https://img.shields.io/badge/status-course%20demo-blue)
 
 > **项目状态：课程 Demo / 可演示，非生产就绪。** 真实上线前需补身份、数据迁移、通知、备份与监控；见 [Open Source](#open-source) 与 `SECURITY.md`。
+>
+> **验收状态（2026-12-29）：用户已完成验收。** GitHub 发布按用户决定暂缓，答辩 PPT 不做；答辩演示脚本已完成（`docs/答辩演示脚本.docx`）。
 
 - 后端：Spring Boot 3.2.5 + MyBatis-Plus 3.5.5 + MySQL 8 + JJWT 0.12.6 + BCrypt
 - 前端：Vue 3 + Vite 5 + Element Plus（按需引入）+ Axios + Vue Router 4 + Pinia
@@ -1091,6 +1093,7 @@ Windows PowerShell 可用 `curl.exe`，引号转义写法同上（外层单引�
 | `docs/需求规格说明书-v2.docx` | v2.17，当前需求基线 |
 | `docs/需求变更说明-CR-2026-001-018.docx` | v1.14，CR-001 至 CR-018 |
 | `docs/测试报告-v2.docx` | v2.11，含 229 个单元测试与覆盖率 |
+| `docs/答辩演示脚本.docx` | v1.0，答辩演示脚本（10 分钟演示流程、分步点击路径、问答口径、故障预案、5 分钟压缩版、演示数据速查） |
 | `research.md` / `proposal.md` / `plan.md` / `test.md` | RePPIT 四文档：建档审核 + A/B/C + 公示认定 |
 | `docs/项目全景图.svg` / `docs/项目全景图.md` | 一页式项目全景：角色、流程、数据表、接口、算法、进度 |
 | `docs/会话记录-完整版.md` / `摘要版.md` | 开发过程记录（历史，保留过程） |
