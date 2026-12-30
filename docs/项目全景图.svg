@@ -9,7 +9,7 @@
   <rect x="0" y="0" width="1560" height="940" fill="#ffffff"/>
 
   <text x="40" y="42" font-size="24" font-weight="bold" fill="#1f2d3d">奖助学金评审流程管理系统 · 项目全景图</text>
-  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固 + 项目选项 + 铃铛与申诉权限完成 · 14 张表 / 61 个接口 / 15 个页面 / 65 个账号</text>
+  <text x="40" y="68" font-size="13" fill="#7a8699">软件工程课程设计 · 单人开发 · 阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固 + 项目选项 + 铃铛与申诉权限完成 · 14 张表 / 61 个接口 / 15 个页面 / 65 个账号 · 2026-12-29 验收通过</text>
 
   <!-- 根节点 -->
   <rect x="40" y="400" width="230" height="120" rx="12" fill="#1f2d3d"/>
@@ -90,7 +90,7 @@
   <text x="740" y="736" font-size="16" font-weight="bold" fill="#6b4b96">技术栈与进度</text>
   <text x="740" y="772" font-size="14" fill="#333333">Spring Boot 3.2.5　MyBatis-Plus 3.5.5　MySQL 8　JWT 0.12.6　BCrypt</text>
   <text x="740" y="802" font-size="14" fill="#333333">Vue 3　Vite 5　Element Plus　Pinia　Axios　EasyExcel 3.3.4</text>
-  <text x="740" y="832" font-size="14" fill="#333333">阶段 1–8 + 套餐 B + 学生管理 + 站内消息 + 导出打印 + 表单配置 + 流程参数 + 登录保护 + 安全加固 + 项目选项完成 · 待验收 · 答辩算法：名额 / 机器预审 / 项目公示天数 / 排名</text>
+  <text x="740" y="832" font-size="14" fill="#333333">阶段 1–8 + 套餐 B + CR-2026-001–018 完成 · 2026-12-29 验收通过 · 答辩算法：公示工作日 / 排名 / 机器预审</text>
 
   <!-- 图例 -->
   <circle cx="46" cy="900" r="6" fill="#409eff"/>
